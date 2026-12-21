@@ -42,26 +42,28 @@ const lk=reduce?0:cur.lk*5*Math.sin(now/1000*2*Math.PI/2.6);
 const dr=reduce?0:cur.dr;
 [['eL',78,cur.eL],['eR',122,cur.eR]].forEach(([id,cx,e])=>{
 const el=$(id);el.setAttribute('d',d(e.p));el.setAttribute('stroke-width',e.t);
-el.setAttribute('transform',`translate(${cx+e.dx+lk+dX*dr} ${75+e.dy+dY*dr}) scale(1 ${1-.85*bw})`)});
+el.setAttribute('transform',`translate(${cx+e.dx+lk+dX*dr} ${75+e.dy+dY*dr}) scale(1.25 ${1.25*(1-.85*bw)})`)});
 if(now>na){const p=Math.random();aT=p<.15?0:[1,2,1,2,0][Math.floor(Math.random()*5)];na=now+(p<.15?300:120+Math.random()*100)}
 aC+=(aT-aC)*.25;
 const sm=aC<=1?L(closed,small,aC):L(small,open,aC-1);
 const m=L(cur.m,sm,cur.sp);
 $('mp').setAttribute('d',d(m.p));$('mp').setAttribute('opacity',m.po);
 const me=$('me');me.setAttribute('cx',m.ex);me.setAttribute('cy',m.ey);me.setAttribute('rx',Math.max(.1,m.rx));me.setAttribute('ry',Math.max(.1,m.ry));
-me.setAttribute('opacity',m.eo);me.setAttribute('fill-opacity',m.fo);me.setAttribute('stroke-width',Math.max(0,m.ew));
+me.setAttribute('opacity',m.eo);me.setAttribute('fill-opacity',m.fo);me.setAttribute('stroke-width',Math.max(0,m.ew*.55));
 const s=reduce?1:1+.01*Math.sin(now/1000*2*Math.PI/4);
-$('face').setAttribute('transform',`translate(100 90) scale(${s}) translate(-100 -90)`);
+$('face').setAttribute('transform',`translate(100 75) scale(${1.28*s}) translate(-100 -75)`);
 const lv=micBands();bars.forEach((r,i)=>{const dist=Math.abs(i-3);const eff=Math.min(1,Math.max(0,cur.eq*1.6-dist*.2));
 const amp=lv?4+lv[i]*30:base[i]*(.65+.35*Math.sin(now/1000*(3+i*.9)+i*1.7));const h=3+eff*(amp-3);
-r.setAttribute('height',h);r.setAttribute('y',146-h/2);r.setAttribute('opacity',Math.min(1,eff*4))});
+r.setAttribute('height',h);r.setAttribute('y',172-h/2);r.setAttribute('opacity',Math.min(1,eff*4))});
 requestAnimationFrame(frame)}
 set('repouso');requestAnimationFrame(frame);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 // ===== Configuração =====
 // proxy = função que fala com a IA; tts = função que gera a voz (ElevenLabs). Ambas ficam no Supabase.
 // Nunca coloque chaves de API neste arquivo. Vazio = a Alya ainda não está conectada.
-const CFG={proxy:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/alya',tts:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/tts'};
+const CFG={proxy:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/alya',tts:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/tts',visit:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/visitante'};
+let vozVis=false,viaMic=false;
+const logada=()=>!!(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization);
 const SYSTEM='Você é a Alya, assistente pessoal com personalidade própria: inteligente, simpática, confiante e um pouco travessa. Responda em português do Brasil, em no máximo 2 frases curtas, em tom de fala. Responda SOMENTE em JSON: {"fala":"...","expressao":"feliz, surpresa, confusao, concentracao, irritacao, curiosidade, tristeza, sono ou repouso"}.';
 const NAV=[['inicio','Início'],['conversas','Conversas'],['memoria','Memória'],['projetos','Projetos'],['tarefas','Tarefas'],['agenda','Agenda'],['config','Configurações']];
 const PEND={
@@ -69,7 +71,7 @@ memoria:['Aqui ficarão as informações que a Alya lembrar. Requer memória per
 projetos:['Projetos, decisões, referências e pendências. Requer armazenamento no servidor.',['Projetos','Decisões','Referências','Pendências']],
 tarefas:['Acompanhamento de tarefas. Requer armazenamento e lógica no servidor.',['Pendentes','Concluídas','Atrasadas']],
 agenda:['Compromissos e lembretes. Requer integração com agenda e notificações.',['Compromissos','Prazos','Lembretes']]};
-const ST={idle:'Microfone desligado',perm:'Aguardando permissão',ouvindo:'Ouvindo',pensando:'Processando',falando:'Falando',falha:'Falha no microfone'};
+const ST={idle:'em repouso',perm:'Aguardando permissão',ouvindo:'Ouvindo',pensando:'Processando',falando:'Falando',falha:'Falha no microfone'};
 let au=null,ac,an,fd,stream,rec,tok=0,mode='idle',busy=false,lastUser='',speakOn=true,fsz=15,endT=0,player=null;
 const convs=[];let cc=null;
 
@@ -129,21 +131,21 @@ $('nova').onclick=newConv;
 
 async function chat(msgs){
 if(!CFG.proxy)throw{m:'A Alya ainda não está conectada a uma IA. Falta configurar o servidor (CFG.proxy no app.js).',retry:false};
-const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);let r;
-try{r=await fetch(CFG.proxy,{method:'POST',headers:(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization)?{'Content-Type':'application/json',...window.AlyaAuth.hdr()}:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({messages:msgs}),signal:ctl.signal})}
+const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);let r;const vis=!logada();
+try{r=vis?await fetch(CFG.visit,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pergunta:lastUser,voz:speakOn&&(vozVis||viaMic)}),signal:ctl.signal}):await fetch(CFG.proxy,{method:'POST',headers:(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization)?{'Content-Type':'application/json',...window.AlyaAuth.hdr()}:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({messages:msgs}),signal:ctl.signal})}
 catch(e){throw{m:e.name==='AbortError'?'A resposta demorou demais. Tente de novo.':'Sem conexão com o servidor. Verifique a internet e tente de novo.'}}
 finally{clearTimeout(to)}
-if(!r.ok){let d='';try{const j=await r.json();d=String((j.error&&j.error.message)||j.message||'').slice(0,90)}catch(e){}throw{m:'O servidor não conseguiu responder agora (código '+r.status+(d?' · '+d:'')+'). Tente de novo em instantes.'}}
-try{const j=await r.json();return JSON.parse(j.choices[0].message.content)}catch(e){throw{m:'A resposta do servidor veio em um formato inesperado.'}}}
+if(!r.ok){let d='';try{const j=await r.json();d=String((j.error&&j.error.message)||j.message||'').slice(0,90)}catch(e){}if(vis&&(r.status===429||r.status===400)&&d)throw{m:d,retry:false};throw{m:'O servidor não conseguiu responder agora (código '+r.status+(d?' · '+d:'')+'). Tente de novo em instantes.'}}
+try{const j=await r.json();if(vis)return j;return JSON.parse(j.choices[0].message.content)}catch(e){throw{m:'A resposta do servidor veio em um formato inesperado.'}}}
 async function ask(t,retry){if(busy)return;busy=true;$('send').disabled=true;lastUser=t;
 if(!retry)addMsg('u',t);
 const ld=addMsg('ld','');const my=++tok;md('pensando');set('pensando');sub('');
 try{const r=await chat(histMsgs());ld.remove();if(my!==tok)return;
 const f=String(r.fala||'').trim();if(!f)throw{m:'A Alya respondeu vazio. Tente de novo.'};
-say(f,r.expressao);window.AlyaAuth&&window.AlyaAuth.proposal(r.mem)}
+say(f,r.expressao,true,r.audio);window.AlyaAuth&&window.AlyaAuth.proposal(r.mem)}
 catch(e){ld.remove();if(my===tok){const m=(e&&e.m)||'Algo deu errado. Tente de novo.';idle(true);set('confusao');sub(m);addMsg('e',m,e&&e.retry===false?false:true)}}
 finally{busy=false;$('send').disabled=false}}
-$('bar').onsubmit=e=>{e.preventDefault();const v=$('txt').value.trim();if(!v||busy)return;if(mode!=='idle'&&mode!=='falha')stop();$('txt').value='';ask(v)};
+$('bar').onsubmit=e=>{e.preventDefault();const v=$('txt').value.trim();if(!v||busy)return;if(mode!=='idle'&&mode!=='falha')stop();$('txt').value='';viaMic=false;ask(v)};
 $('txt').onfocus=()=>{const l=$('log');setTimeout(()=>{l.scrollTop=l.scrollHeight},250)};
 
 // ===== Voz =====
@@ -168,22 +170,22 @@ if(!ok){fail('Microfone bloqueado ou indisponível. Libere a permissão no naveg
 md('ouvindo');sub('Ouvindo…');
 let last='';rec=new SR();rec.lang='pt-BR';rec.interimResults=true;
 let done=false,silT=0,gotErr=false;
-const finish=()=>{if(done||my!==tok)return;done=true;clearTimeout(silT);const r0=rec;rec=null;try{r0&&r0.abort()}catch(e){}stopMic();const t=last.trim();t?ask(t):(idle(true),sub('Não captei sua fala. Toque no microfone e tente de novo.'))};
+const finish=()=>{if(done||my!==tok)return;done=true;clearTimeout(silT);const r0=rec;rec=null;try{r0&&r0.abort()}catch(e){}stopMic();const t=last.trim();t?(viaMic=true,ask(t)):(idle(true),sub('Não captei sua fala. Toque no microfone e tente de novo.'))};
 rec.onresult=e=>{last=[...e.results].map(r=>r[0].transcript).join('');sub(last);clearTimeout(silT);const fin=e.results[e.results.length-1].isFinal;silT=setTimeout(finish,fin?250:1800)};
 rec.onerror=e=>{if(my!==tok)return;gotErr=true;if(e.error==='audio-capture')setNoan();fail(e.error==='no-speech'?'Não ouvi nada. Tente de novo.':(e.error==='not-allowed'||e.error==='service-not-allowed')?'Reconhecimento de voz bloqueado neste aparelho. Digite no campo abaixo.':e.error==='audio-capture'?'Não consegui usar o microfone. Feche outros apps que o usem e tente de novo.':e.error==='network'?'O reconhecimento de voz precisa de internet. Verifique a conexão.':'Falha no reconhecimento de voz ('+e.error+'). Tente de novo.')};
 const t0=Date.now();rec.onend=()=>{if(!last&&!gotErr&&Date.now()-t0<2000)setNoan();finish()};
 try{rec.start()}catch(e){fail('Não foi possível iniciar o reconhecimento de voz.')}}
-function say(t,ex,log=true){const my=++tok;md('falando');if(log)addMsg('a',t);
+function say(t,ex,log=true,b64=null){const my=++tok;md('falando');if(log)addMsg('a',t);
 X._f={...(X[ex]||X.repouso),m:X.falando.m,sp:1,eq:0,lk:0,dr:0};set('_f');sub(t);
 let d=0;const end=()=>{if(d||my!==tok)return;d=1;clearTimeout(endT);idle(true)};
-const tts=speakOn&&t&&!!(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization);
-if(tts&&CFG.tts)speakEL(t,my,end);
+const tts=speakOn&&!!t&&(logada()||!!b64);
+if(tts)speakEL(t,my,end,b64);
 clearTimeout(endT);endT=setTimeout(end,CFG.tts&&tts?90000:t.length*60+1500)}
 function vozErro(m){console.error('[Alya voz]',m);sub('Voz indisponível: '+m);addMsg('e','Não consegui reproduzir a voz: '+m+' A resposta continua disponível em texto.',false,false)}
-async function speakEL(t,my,end){
+async function speakEL(t,my,end,b64){
 const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
 try{let r;
-try{r=await fetch(CFG.tts,{method:'POST',headers:{'Content-Type':'application/json',...((window.AlyaAuth&&window.AlyaAuth.hdr())||{})},body:JSON.stringify({text:t}),signal:ctl.signal})}
+try{r=b64?await fetch('data:audio/mpeg;base64,'+b64):await fetch(CFG.tts,{method:'POST',headers:{'Content-Type':'application/json',...((window.AlyaAuth&&window.AlyaAuth.hdr())||{})},body:JSON.stringify({text:t}),signal:ctl.signal})}
 catch(e){throw new Error(e.name==='AbortError'?'a geração da voz demorou demais.':'sem conexão com a função de voz (confira se a função "tts" está publicada).')}
 finally{clearTimeout(to)}
 if(!r.ok){let m='código '+r.status;try{const j=await r.json();m=(j.error&&j.error.message)||m}catch(e){}
@@ -209,6 +211,7 @@ if(!SR){$('mic').title='Reconhecimento de voz indisponível neste navegador'}
 
 // ===== Configurações =====
 $('spk').onclick=()=>{speakOn=!speakOn;$('spk').setAttribute('aria-pressed',speakOn);if(!speakOn)stopAudio()};
+$('vaviso').onclick=()=>{vozVis=!vozVis;$('vaviso').setAttribute('aria-pressed',vozVis);if(!vozVis)stopAudio()};
 $('rm').setAttribute('aria-pressed',reduce);$('rm').onclick=()=>{reduce=!reduce;$('rm').setAttribute('aria-pressed',reduce)};
 const fs=d=>{fsz=Math.min(22,Math.max(12,fsz+d));document.documentElement.style.setProperty('--fs',fsz+'px')};
 $('fsm').onclick=()=>fs(-1);$('fsp').onclick=()=>fs(1);
@@ -244,9 +247,15 @@ it.slice(0,5).forEach(t=>{const li=add('li','',null,ul);add('span','tt',t.title,
 if(isLate(t))add('span','hb late','Atrasada',li);else add('span','hb',new Date(t.due_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),li)});
 if(it.length>5)add('p','hn','+ '+(it.length-5)+' com prazo hoje ou atrasadas');
 const b=add('button','hv','Ver tarefas');b.type='button';b.onclick=()=>go('tarefas')}
-function all(){head();counts();hoje()}
+function resumo(){const set=(id,x)=>{$(id).querySelector('span').textContent=x};
+const msg=v=>!sess()?'Entre na conta':v===false?'Não consegui carregar':'Carregando…';
+const t=data.tasks,p=data.projects,d=x=>x.due_at?new Date(x.due_at).getTime():8.64e15;
+if(!sess()||!Array.isArray(t))set('c-hoje',msg(t));else{const n=[...t].sort((a,b)=>d(a)-d(b))[0];set('c-hoje',n?n.title:'Nenhuma tarefa pendente')}
+if(!sess()||!Array.isArray(p))set('c-proj',msg(p));else{const a=p.find(x=>x.status==='ativo');set('c-proj',a?a.name:'Nenhum projeto ativo')}}
+$('c-hoje').onclick=()=>go(sess()?'tarefas':'memoria');$('c-proj').onclick=()=>go(sess()?'projetos':'memoria');
+function all(){resumo();$('vaviso').hidden=!!sess();head();counts();hoje()}
 new MutationObserver(head).observe($('chip'),{attributes:true,attributeFilter:['data-m']});
-C.bus.on('data',e=>{if(e&&e.k in data){data[e.k]=e.v;counts();hoje()}});
+C.bus.on('data',e=>{if(e&&e.k in data){data[e.k]=e.v;counts();hoje();resumo()}});
 C.onAuth(all);all();
 setInterval(()=>{counts();hoje()},60000);
 });

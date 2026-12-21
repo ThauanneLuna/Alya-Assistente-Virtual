@@ -3,20 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#07030d">
 <title>Alya</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body data-s="inicio">
 <header class="top">
 <button id="menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="drawer">☰</button>
 <button id="back" type="button" aria-label="Voltar para o rosto da Alya">← Voltar</button>
 <h1 id="ttl">Início</h1>
-<span id="chip" role="status" data-m="idle">Microfone desligado</span>
+<span id="brand" aria-hidden="true">ALYA</span>
+<span id="chip" role="status" data-m="idle">em repouso</span>
 </header>
 <div id="scrim" hidden></div>
 <nav id="drawer" aria-label="Principal">
@@ -29,22 +32,33 @@
 </nav>
 <main id="app">
 <section class="scr solo" id="s-inicio">
+<p id="lema">Pronta quando você estiver.</p>
 <div class="face">
 <button class="tg" id="tg" aria-pressed="true">Mostrar conversa</button>
-<svg viewBox="0 0 200 190" role="img" aria-label="Rosto da Alya">
+<svg viewBox="-50 -55 300 300" role="img" aria-label="Rosto da Alya">
+<g fill="none" stroke="#d68cff" aria-hidden="true">
+<circle cx="100" cy="95" r="142" opacity=".35" stroke-dasharray="2 9"/>
+<circle cx="100" cy="95" r="126" stroke-width="3" opacity=".8" stroke-dasharray="180 50 90 76"/>
+<circle cx="100" cy="95" r="110" opacity=".4"/>
+</g>
 <g id="face">
 <path id="eL" fill="none" stroke="#d68cff" stroke-linecap="round"/>
 <path id="eR" fill="none" stroke="#d68cff" stroke-linecap="round"/>
-<g transform="translate(100 104)">
-<path id="mp" fill="none" stroke="#d68cff" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(100 116) scale(1.9)">
+<path id="mp" fill="none" stroke="#d68cff" stroke-width="2.5" stroke-linecap="round"/>
 <ellipse id="me" fill="#d68cff" stroke="#d68cff"/>
 </g>
 </g>
 <g id="eq" fill="#d68cff"></g>
 </svg>
 </div>
+<div class="resumo">
+<button type="button" id="c-hoje"><small>HOJE</small><span>Entre na conta</span></button>
+<button type="button" id="c-proj"><small>PROJETOS</small><span>Entre na conta</span></button>
+</div>
 <div class="right">
 <div id="log" role="log" aria-label="Conversa com a Alya"></div>
+<button type="button" id="vaviso" aria-pressed="false" hidden>Ouvir respostas</button>
 <div id="sub" aria-live="polite"></div>
 </div>
 </section>
@@ -70,7 +84,7 @@
 </div>
 <div class="card">
 <h2>Privacidade</h2>
-<p class="note">As conversas ficam só nesta aba. O texto das mensagens é enviado ao servidor para gerar as respostas, e o texto das respostas da Alya é enviado ao serviço de voz. Se você entrar na conta e ligar a memória, as informações que você confirmar ficam salvas no servidor e são enviadas à IA para a Alya se lembrar de você. O microfone só é usado enquanto o estado "Ouvindo" estiver ativo.</p>
+<p class="note">As conversas ficam só nesta aba. O texto das mensagens é enviado ao servidor para gerar as respostas, e o texto das respostas da Alya é enviado ao serviço de voz (ElevenLabs na conta; Microsoft para visitantes). Se você entrar na conta e ligar a memória, as informações que você confirmar ficam salvas no servidor e são enviadas à IA para a Alya se lembrar de você. O microfone só é usado enquanto o estado "Ouvindo" estiver ativo.</p>
 </div>
 </section>
 </main>
@@ -81,9 +95,9 @@
 <button type="button" id="stopv" hidden>Calar</button>
 </form>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=8" defer></script>
+<script src="app.js?v=11" defer></script>
 <script src="store.js?v=5" defer></script>
-<script src="projetos.js?v=5" defer></script>
+<script src="projetos.js?v=6" defer></script>
 <script src="tarefas.js?v=5" defer></script>
 </body>
 </html>

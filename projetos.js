@@ -24,7 +24,7 @@ async function load(){
       sb.from('tasks').select('id,project_id,title,status,due_at').is('deleted_at',null)]);
     if(p.error)throw p.error;if(n.error)throw n.error;if(tk.error)throw tk.error;
     projs=p.data||[];notes=n.data||[];tks=tk.data||[];state='ok';
-    pub(projs.map(x=>({id:x.id,status:x.status})));
+    pub(projs.map(x=>({id:x.id,status:x.status,name:x.name})));
     if(view.n==='detail'){if(projs.some(x=>x.id===view.id))await loadHist();else view={n:'list'}}
   }catch(e){state='err';msg=emsg(e);pub(false)}
   render();
