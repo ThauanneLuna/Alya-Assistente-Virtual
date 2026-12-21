@@ -129,7 +129,6 @@ $('nova').onclick=newConv;
 
 async function chat(msgs){
 if(!CFG.proxy)throw{m:'A Alya ainda não está conectada a uma IA. Falta configurar o servidor (CFG.proxy no app.js).',retry:false};
-if(!(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization))throw{m:'Entre na conta (tela Memória) para conversar comigo.',retry:false};
 const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);let r;
 try{r=await fetch(CFG.proxy,{method:'POST',headers:(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization)?{'Content-Type':'application/json',...window.AlyaAuth.hdr()}:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({messages:msgs}),signal:ctl.signal})}
 catch(e){throw{m:e.name==='AbortError'?'A resposta demorou demais. Tente de novo.':'Sem conexão com o servidor. Verifique a internet e tente de novo.'}}
@@ -177,7 +176,7 @@ try{rec.start()}catch(e){fail('Não foi possível iniciar o reconhecimento de vo
 function say(t,ex,log=true){const my=++tok;md('falando');if(log)addMsg('a',t);
 X._f={...(X[ex]||X.repouso),m:X.falando.m,sp:1,eq:0,lk:0,dr:0};set('_f');sub(t);
 let d=0;const end=()=>{if(d||my!==tok)return;d=1;clearTimeout(endT);idle(true)};
-const tts=speakOn&&t;
+const tts=speakOn&&t&&!!(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization);
 if(tts&&CFG.tts)speakEL(t,my,end);
 clearTimeout(endT);endT=setTimeout(end,CFG.tts&&tts?90000:t.length*60+1500)}
 function vozErro(m){console.error('[Alya voz]',m);sub('Voz indisponível: '+m);addMsg('e','Não consegui reproduzir a voz: '+m+' A resposta continua disponível em texto.',false,false)}
