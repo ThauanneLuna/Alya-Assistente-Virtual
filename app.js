@@ -137,7 +137,7 @@ catch(e){throw{m:e.name==='AbortError'?'A resposta demorou demais. Tente de novo
 finally{clearTimeout(to)}
 if(!r.ok){let d='';try{const j=await r.json();d=String((j.error&&j.error.message)||j.message||'').slice(0,90)}catch(e){}if(vis&&(r.status===429||r.status===400)&&d)throw{m:d,retry:false};throw{m:'O servidor não conseguiu responder agora (código '+r.status+(d?' · '+d:'')+'). Tente de novo em instantes.'}}
 try{const j=await r.json();if(vis)return j;return JSON.parse(j.choices[0].message.content)}catch(e){throw{m:'A resposta do servidor veio em um formato inesperado.'}}}
-async function ask(t,retry){if(busy)return;busy=true;$('send').disabled=true;lastUser=t;
+async function ask(t,retry){if(busy)return;if(!retry&&window.AlyaLembrete&&window.AlyaLembrete(t))return;busy=true;$('send').disabled=true;lastUser=t;
 if(!retry)addMsg('u',t);
 const ld=addMsg('ld','');const my=++tok;md('pensando');set('pensando');sub('');
 try{const r=await chat(histMsgs());ld.remove();if(my!==tok)return;
