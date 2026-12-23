@@ -8,7 +8,7 @@ const local=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
 function parse(t,now=new Date()){
   let s=t.normalize('NFC').replace(/^\s*alya[,!]?\s*/i,''),n=norm(s);
   if(!/\bme (lembr[ae]r?|avis[ae]r?)\b|\blembr[ae]-me\b/.test(n))return null;
-  const d=new Date(now);d.setSeconds(0,0);let m,day=false,hour=false,cut=[];
+  const d=new Date(now);d.setSeconds(0,0);let m,day=false,hour=false,weak=false,cut=[];
   const find=re=>{const r=n.match(re);if(r)cut.push([r.index,r[0].length]);return r};
   if(m=find(/\b(daqui a|em) (\d+) (minutos?|horas?)\b/)){d.setMinutes(d.getMinutes()+ +m[2]*(m[3][0]==='h'?60:1));day=hour=true}
   else{
@@ -21,15 +21,18 @@ function parse(t,now=new Date()){
     else if(m=find(/\b(?:no )?dia (\d{1,2})(?:\/(\d{1,2}))?\b/)){
       if(m[2])d.setMonth(m[2]-1,+m[1]);else d.setDate(+m[1]);
       if(d<now){if(m[2])d.setFullYear(d.getFullYear()+1);else d.setMonth(d.getMonth()+1)}day=true}
-    if(m=find(/\b(?:as? )?(\d{1,2})(?:h(\d{2})?|:(\d{2}))(?![a-z0-9])|\bas (\d{1,2})\b/)){
-      d.setHours(+(m[1]||m[4]),+(m[2]||m[3]||0));hour=true}
+    if(!day&&find(/\b(?:na )?semana que vem\b/)){d.setDate(d.getDate()+7);day=weak=true}
+    if(m=find(/\b(?:ao |a )?(meio[- ]dia|meia[- ]noite)\b/)){d.setHours(m[1].startsWith('meio')?12:0,0);hour=true;if(!m[1].startsWith('meio'))weak=true}
+    else if(m=find(/\b(?:(?:as? )?(\d{1,2})(?:h(\d{2})?|:(\d{2}))(?![a-z0-9])|as (\d{1,2})\b)(?: horas?)?(?: da (manha|tarde|noite))?/)){
+      let h=+(m[1]||m[4]);if((m[5]==='tarde'||m[5]==='noite')&&h<12)h+=12;else if((m[5]==='manha'||m[5]==='noite')&&h===12)h=0;
+      d.setHours(h,+(m[2]||m[3]||0));hour=true}
     else d.setHours(9,0);
     if(!day&&(!hour||d<=now))d.setDate(d.getDate()+1);
   }
   // Remove data e hora do título (norm mantém o mesmo tamanho do texto composto)
   s=s.normalize('NFC');cut.sort((a,b)=>b[0]-a[0]).forEach(([i,l])=>{s=s.slice(0,i)+s.slice(i+l)});
   const title=s.replace(/^.*?(?:me (?:lembr[ae]r?|avis[ae]r?)|lembr[ae]-me)\s*/i,'').replace(/^(?:de|que|para|pra)\s+/i,'').replace(/\s+/g,' ').replace(/[\s,.!?]+$/,'').trim();
-  return{title:(title||'Lembrete').slice(0,200),when:d,sure:day&&hour};
+  return{title:(title||'Lembrete').slice(0,200),when:d,sure:day&&hour&&!weak};
 }
 const box=()=>{const b=el('div','');b.style.cssText='position:fixed;left:12px;right:12px;bottom:90px;max-width:420px;margin:auto;z-index:99;background:#140a22;color:#f4eaff;border:1px solid #d68cff;border-radius:14px;padding:14px;display:grid;gap:8px';document.body.appendChild(b);return b};
 function confirmar(p){
@@ -80,12 +83,14 @@ async function excluir(r){
   msg=a.error?emsg(a.error):'Lembrete excluído.';await load();
 }
 function check(){
-  list.filter(r=>r.status==='agendado'&&new Date(r.remind_at)<=new Date()).forEach(async r=>{
+  // Só avisa com a Alya livre: não interrompe resposta, escuta ou fala. Um aviso por vez.
+  if(typeof busy!=='undefined'&&(busy||(mode!=='idle'&&mode!=='falha')))return;
+  list.filter(r=>r.status==='agendado'&&new Date(r.remind_at)<=new Date()).slice(0,1).forEach(async r=>{
     r.status='entregue';
     const b=box(),f='Lembrete: '+r.title;b.append(el('p','',f),btn('Ok',()=>b.remove()));
     window.say?.(f,'surpresa');
     await sb.from('reminders').update({status:'entregue'}).eq('id',r.id);render();
   });
 }
-setInterval(check,20000);C.onAuth(load);
+setInterval(check,10000);C.onAuth(load);
 })();
