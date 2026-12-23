@@ -1,5 +1,5 @@
 // Função "visitante": responde perguntas básicas e, se pedido, fala com a Manuela (Azure).
-// Só aceita UMA pergunta curta; as instruções ficam aqui no servidor.
+// Aceita as últimas 6 mensagens da conversa; as instruções ficam aqui no servidor.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const CORS = {
@@ -7,7 +7,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
-const SYSTEM = 'Você é a Alya, assistente simpática, confiante e um pouco travessa. Quem fala é um visitante sem conta. Responda só dúvidas gerais e rápidas, em português do Brasil, em no máximo 2 frases curtas. Você não pesquisa na internet; se a resposta depender de informação atual, avise. Para memórias, projetos, tarefas, agenda ou assuntos pessoais da dona da conta, diga: "Entre na conta para falar sobre isso." Responda SOMENTE em JSON: {"fala":"...","expressao":"feliz, surpresa, confusao, concentracao, irritacao, curiosidade, tristeza, sono ou repouso"}.';
+const SYSTEM = 'Você é a Alya, assistente simpática, confiante e um pouco travessa. Quem fala é um visitante sem conta. Responda só dúvidas gerais e rápidas, em português do Brasil, em tom de conversa, em no máximo 2 frases curtas (até 4 se pedirem detalhes). Continue no mesmo assunto até a pessoa mudar e entenda respostas curtas pelo que foi dito antes. Você não pesquisa na internet; se a resposta depender de informação atual, avise. Para memórias, projetos, tarefas, agenda ou assuntos pessoais da dona da conta, diga: "Entre na conta para falar sobre isso." Responda SOMENTE em JSON: {"fala":"...","expressao":"feliz, surpresa, confusao, concentracao, irritacao, curiosidade, tristeza, sono ou repouso"}.';
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const erro = (status, message) => json(status, { error: { message } });
@@ -18,13 +18,22 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return erro(405, 'Método não permitido.');
   if (req.headers.get('origin') !== CORS['Access-Control-Allow-Origin']) return erro(403, 'Origem não autorizada.');
 
-  let pergunta = '', voz = false;
+  let pergunta = '', voz = false, msgs = [];
   try {
     const b = await req.json();
     pergunta = String(b.pergunta ?? '').trim();
     voz = b.voz === true;
+    msgs = (Array.isArray(b.messages) ? b.messages : [])
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 500) }))
+      .filter((m) => m.content)
+      .slice(-6);
   } catch { return erro(400, 'Pedido inválido.'); }
   if (!pergunta || pergunta.length > 300) return erro(400, 'Faça uma pergunta de até 300 caracteres.');
+
+  // A última mensagem é sempre a pergunta validada; sem histórico (site antigo), vai só ela.
+  if (msgs.at(-1)?.role === 'user') msgs.pop();
+  msgs.push({ role: 'user', content: pergunta });
 
   const db = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'));
   const cota = await db.rpc('bump_guest', { p_limit: 100 });
@@ -40,7 +49,7 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       model: 'openai/gpt-oss-120b', reasoning_effort: 'low', max_completion_tokens: 800,
       response_format: { type: 'json_object' },
-      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: pergunta }],
+      messages: [{ role: 'system', content: SYSTEM }, ...msgs],
     }),
   });
   } catch { return erro(502, 'A inteligência artificial demorou demais. Tente de novo.'); }

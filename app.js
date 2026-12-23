@@ -132,7 +132,7 @@ $('nova').onclick=newConv;
 async function chat(msgs){
 if(!CFG.proxy)throw{m:'A Alya ainda não está conectada a uma IA. Falta configurar o servidor (CFG.proxy no app.js).',retry:false};
 const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);let r;const vis=!logada();
-try{r=vis?await fetch(CFG.visit,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pergunta:lastUser,voz:speakOn&&(vozVis||viaMic)}),signal:ctl.signal}):await fetch(CFG.proxy,{method:'POST',headers:(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization)?{'Content-Type':'application/json',...window.AlyaAuth.hdr()}:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({messages:msgs}),signal:ctl.signal})}
+try{r=vis?await fetch(CFG.visit,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pergunta:lastUser,messages:msgs.filter(m=>m.role!=='system').slice(-6),voz:speakOn&&(vozVis||viaMic)}),signal:ctl.signal}):await fetch(CFG.proxy,{method:'POST',headers:(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization)?{'Content-Type':'application/json',...window.AlyaAuth.hdr()}:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({messages:msgs}),signal:ctl.signal})}
 catch(e){throw{m:e.name==='AbortError'?'A resposta demorou demais. Tente de novo.':'Sem conexão com o servidor. Verifique a internet e tente de novo.'}}
 finally{clearTimeout(to)}
 if(!r.ok){let d='';try{const j=await r.json();d=String((j.error&&j.error.message)||j.message||'').slice(0,90)}catch(e){}if(vis&&(r.status===429||r.status===400)&&d)throw{m:d,retry:false};throw{m:'O servidor não conseguiu responder agora (código '+r.status+(d?' · '+d:'')+'). Tente de novo em instantes.'}}
