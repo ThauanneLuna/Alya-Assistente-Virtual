@@ -196,3 +196,15 @@ body[data-s=inicio] .hoje{display:none}
 #drawer .dl button{color:#e9dcf7}
 #drawer .dl button[aria-current=page]{background:#d68cff;color:#14061f}
 }
+
+/* ===== Acabamento dos botões ===== */
+button{font-weight:600;font-size:14px;line-height:1.2;transition:background .15s,border-color .15s,transform .1s}
+.row{gap:10px;margin:10px 0}
+.scr>button{margin:6px 8px 14px 0}
+.scr .card>button,.scr .card>a[href*="calendar.google"]{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:10px 8px 0 0}
+.scr .card>a[href*="calendar.google"]{padding:8px 16px;border-radius:999px;background:#efe7fb;color:#5b2fa8;font-size:14px;font-weight:600;text-decoration:none;word-break:normal}
+.scr>.card{margin-bottom:12px}
+.card .row:last-child{margin-bottom:0}
+.scr:not(#s-inicio) #nova{margin-bottom:14px}
+#lb-conf input{min-height:44px;width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #4b2a6b;background:#07030d;color:#f4eaff;padding:8px 14px;font:inherit;color-scheme:dark}
+#lb-conf button:first-of-type{background:#d68cff;border-color:#d68cff;color:#14061f}

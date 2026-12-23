@@ -31,8 +31,11 @@ Deno.serve(async (req) => {
   if (cota.error) return erro(500, 'Contador indisponível.');
   if (cota.data !== true) return erro(429, 'As mensagens gratuitas de visitantes de hoje acabaram.');
 
-  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  let r;
+  try {
+  r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
+    signal: AbortSignal.timeout(20000),
     headers: { Authorization: 'Bearer ' + Deno.env.get('GROQ_API_KEY'), 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: 'openai/gpt-oss-120b', reasoning_effort: 'low', max_completion_tokens: 800,
@@ -40,6 +43,7 @@ Deno.serve(async (req) => {
       messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: pergunta }],
     }),
   });
+  } catch { return erro(502, 'A inteligência artificial demorou demais. Tente de novo.'); }
   if (!r.ok) return erro(502, 'A inteligência artificial não respondeu agora.');
   let fala = '', expressao = 'repouso';
   try {
