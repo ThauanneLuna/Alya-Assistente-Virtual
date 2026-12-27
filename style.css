@@ -263,3 +263,18 @@ body:not([data-s=inicio]) .top h1{font-size:28px}
 .scr:not(#s-inicio){border:1px solid #2c1a42}
 }
 .scr summary,.scr .card h2{color:#d68cff}.mh h2{color:#f4eaff}
+
+/* ===== Computador: rosto à esquerda, conversa à direita ===== */
+@media (min-width:900px){
+body{--conv:clamp(340px,36%,460px)}
+body[data-s=inicio] #s-inicio{display:grid;grid-template-columns:minmax(0,1fr) var(--conv);grid-template-rows:auto minmax(0,1fr) auto;padding-bottom:8px}
+body[data-s=inicio] #s-inicio>*{width:100%;grid-column:1}
+body[data-s=inicio] #s-inicio>#lema{grid-row:1;display:block}
+body[data-s=inicio] #s-inicio .face{grid-row:2;height:100%;min-height:0}
+body[data-s=inicio] #s-inicio>.resumo{grid-row:3;max-width:560px;justify-self:center}
+body[data-s=inicio] #s-inicio>.right{grid-column:2;grid-row:1/-1;min-height:0;border-left:1px solid #2c1a42}
+body[data-s=inicio] #s-inicio #log{display:flex}
+body[data-s=inicio] #s-inicio #sub{font-size:var(--fs);max-height:20dvh}
+body[data-s=inicio] #s-inicio .tg{display:none}
+body[data-s=inicio] .bar{width:var(--conv);max-width:none;margin:0 0 0 auto;padding:8px 14px 16px;border-left:1px solid #2c1a42}
+}

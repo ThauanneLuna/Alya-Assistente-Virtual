@@ -64,3 +64,36 @@ window.AlyaLembrete=t=>{
   return true;
 };
 })();
+
+// ===== Ver e concluir tarefas pela conversa =====
+(()=>{
+const C=window.AlyaCore;if(!C)return;
+const antes=window.AlyaLembrete;
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const VER=/^(?:quais (?:sao )?(?:as )?(?:minhas )?tarefas|(?:listar?|liste|mostrar?|mostre|ver) (?:as )?(?:minhas )?tarefas|minhas tarefas|o que (?:eu )?tenho (?:pra|para) fazer)(?: (?:de |pra |para )?(hoje))?[?.! ]*$/;
+const FIM=/^(?:conclui|concluir|conclua|finaliza|finalizar|terminei|marca|marcar|marque) (?:a )?tarefa (.+?)(?: como (?:concluida|feita))?[.! ]*$/;
+async function tratar(ver,fim){
+  const {data,error}=await C.sb.from('tasks').select('id,title,due_at').eq('status','pendente').is('deleted_at',null).order('due_at',{ascending:true});
+  if(error){addMsg('e',C.emsg(error));return}
+  if(ver){
+    const fimDoDia=new Date();fimDoDia.setHours(23,59,59,999);
+    const l=ver[1]?data.filter(t=>t.due_at&&new Date(t.due_at)<=fimDoDia):data;
+    if(!l.length){say(ver[1]?'Nada com prazo para hoje.':'Você não tem tarefas pendentes.','feliz');return}
+    say('Você tem '+l.length+(l.length===1?' tarefa: ':' tarefas: ')+l.slice(0,5).map(t=>t.title).join('; ')+(l.length>5?'; e outras na tela Tarefas.':'.'),'concentracao');return}
+  const q=norm(fim[1]),iguais=data.filter(t=>norm(t.title)===q);
+  const l=iguais.length?iguais:data.filter(t=>norm(t.title).includes(q));
+  if(!l.length){say('Não achei essa tarefa entre as pendentes.','confusao');return}
+  if(l.length>1){say('Achei mais de uma: '+l.slice(0,5).map(t=>t.title).join('; ')+'. Diga o nome completo.','curiosidade');return}
+  if(!confirm('Concluir a tarefa "'+l[0].title+'"?'))return;
+  const r=await C.sb.from('tasks').update({status:'concluida',completed_at:new Date().toISOString()}).eq('id',l[0].id);
+  if(r.error){addMsg('e',C.emsg(r.error));return}
+  C.bus.emit('tasks','extras');say('Pronto, tarefa concluída.','feliz');
+}
+window.AlyaLembrete=t=>{
+  const n=norm(t).replace(/^alya[,!]?\s*/,''),ver=n.match(VER),fim=n.match(FIM);
+  if(!ver&&!fim)return !!antes?.(t);
+  addMsg('u',t);
+  if(!C.session())addMsg('a','Entre na sua conta para ver suas tarefas.');else tratar(ver,fim);
+  return true;
+};
+})();
