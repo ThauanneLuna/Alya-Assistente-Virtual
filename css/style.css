@@ -278,3 +278,10 @@ body[data-s=inicio] #s-inicio #sub{font-size:var(--fs);max-height:20dvh}
 body[data-s=inicio] #s-inicio .tg{display:none}
 body[data-s=inicio] .bar{width:var(--conv);max-width:none;margin:0 0 0 auto;padding:8px 14px 16px;border-left:1px solid #2c1a42}
 }
+
+/* Fontes da pesquisa */
+.msg .fontes{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;white-space:normal;display:grid;gap:6px;font-size:13px}
+.msg .fontes a{color:var(--c);overflow-wrap:anywhere}
+.msg .fontes small{display:block;opacity:.7;color:#e6d6f0}
+/* Computador: a conversa longa rola dentro da coluna, sem cobrir a barra de envio */
+@media (min-width:900px){body[data-s=inicio] #s-inicio>.right{height:0;min-height:100%;overflow:hidden}}
