@@ -53,7 +53,7 @@ function confirmar(p){
   });
   b.append(er,ti,dt,ok,btn('Cancelar',()=>b.remove()));
 }
-window.AlyaLembrete=t=>{
+window.AlyaParse=parse;window.AlyaLembrete=t=>{
   const p=parse(t);if(!p)return false;
   window.addMsg?.('u',t);
   if(!C.session()){window.addMsg?.('a','Entre na sua conta para eu guardar lembretes.');return true}
