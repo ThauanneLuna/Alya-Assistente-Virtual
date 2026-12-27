@@ -113,7 +113,9 @@ $('fechar').onclick=()=>drawer(false);
 $('menu').onclick=()=>drawer(!dr.classList.contains('open'));$('scrim').onclick=()=>drawer(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dr.classList.contains('open'))drawer(false)});
 go('inicio');
-if(window.visualViewport){const f=()=>document.documentElement.style.setProperty('--vh',visualViewport.height+'px');visualViewport.addEventListener('resize',f);f()}
+if(window.visualViewport){const f=()=>{document.documentElement.style.setProperty('--vh',visualViewport.height+'px');
+document.body.classList.toggle('teclado',innerWidth<900&&visualViewport.height<560);
+if(document.body.classList.contains('teclado'))setTimeout(()=>{const l=$('log');l.scrollTop=l.scrollHeight},50)};visualViewport.addEventListener('resize',f);f()}
 
 // ===== Conversa =====
 function addMsg(r,t,rt,store=true){const el=document.createElement('div');el.className='msg '+r;
