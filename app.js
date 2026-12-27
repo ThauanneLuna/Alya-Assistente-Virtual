@@ -214,7 +214,7 @@ if(s)out.push(s);return out}
 async function gerar(texto,b64,ctl){
 const to=setTimeout(()=>ctl.abort('tempo'),25000);
 try{let r;
-try{r=b64?await fetch('data:audio/mpeg;base64,'+b64):await fetch(CFG.tts,{method:'POST',headers:{'Content-Type':'application/json',...((window.AlyaAuth&&window.AlyaAuth.hdr())||{})},body:JSON.stringify({text:texto}),signal:ctl.signal})}
+try{r=b64?await fetch('data:audio/mpeg;base64,'+b64):await fetch(CFG.tts,{method:'POST',headers:{'Content-Type':'application/json',...((window.AlyaAuth&&window.AlyaAuth.hdr())||{})},body:JSON.stringify({text:texto,provedor:pref('alya_voz','speechify')}),signal:ctl.signal})}
 catch(e){throw new Error(ctl.signal.reason==='tempo'?'a geração demorou demais.':'sem conexão com o serviço de voz.')}
 if(!r.ok){let m='código '+r.status+'.';try{const j=await r.json();m=(j.error&&j.error.message)||j.message||m}catch(e){}throw new Error(m)}
 const b=await r.blob();
@@ -253,6 +253,8 @@ if(!SR){$('mic').title='Reconhecimento de voz indisponível neste navegador'}
 
 // ===== Configurações =====
 $('spk').setAttribute('aria-pressed',speakOn);
+$('vozsel').value=pref('alya_voz','speechify');
+$('vozsel').onchange=()=>{guardar('alya_voz',$('vozsel').value);conversa=false;stop();if(ultima)ultima.partes=[]};
 $('spk').onclick=()=>{speakOn=!speakOn;guardar('alya_falar',speakOn?'1':'0');$('spk').setAttribute('aria-pressed',speakOn);if(!speakOn){conversa=false;stop()}botaoRepetir()};
 $('rep').onclick=()=>{if(!ultima||!speakOn||busy)return;conversa=false;stop();say(ultima.t,ultima.ex,false,ultima.b64)};
 $('vaviso').onclick=()=>{vozVis=!vozVis;$('vaviso').setAttribute('aria-pressed',vozVis);if(!vozVis){conversa=false;stop()}botaoRepetir()};
