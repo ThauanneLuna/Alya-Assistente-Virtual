@@ -3,29 +3,30 @@
 const C=window.AlyaCore,ss=window.speechSynthesis;
 const ler=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}};
 const por=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-let voz=ler('alya_voz',''),vel=+ler('alya_vel','1')||1,aparelho=ler('alya_aparelho','0')==='1';
+let voz=ler('alya_voz',''),vel=+ler('alya_vel','1')||1,aparelho=ler('alya_voz_local','0')==='1',vol=+ler('alya_vol','1');
 if(ss){const falar=ss.speak.bind(ss);
-  ss.speak=u=>{const v=ss.getVoices().find(v=>v.name===voz);if(v){u.voice=v;u.lang=v.lang}u.rate=vel;falar(u)};}
+  ss.speak=u=>{const v=ss.getVoices().find(v=>v.name===voz);if(v){u.voice=v;u.lang=v.lang}u.rate=vel;if(u.volume)u.volume=vol;falar(u)};}
 const original=window.speakEL;
 window.speakEL=(t,my,end,b64)=>{
-  if(aparelho&&ss){const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.onend=u.onerror=end;window._fala=u;
+  if(aparelho&&ss){const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.onstart=()=>{if(my===tok)falandoAgora()};u.onend=u.onerror=end;window._fala=u;
     clearTimeout(endT);endT=setTimeout(end,t.length*120/vel+4000);ss.speak(u);return}
-  player=player||new Audio();player.defaultPlaybackRate=vel;return original(t,my,end,b64);
+  return original(t,my,end,b64);
 };
-const sec=document.getElementById('s-config');
-if(sec){
-  const card=document.createElement('div');card.className='card';
-  card.innerHTML='<h3>Escolha da voz</h3><p><label><input type="checkbox" id="x-ap"> Usar a voz do aparelho também com a conta (grátis)</label></p><p><label for="x-voz">Voz do aparelho</label><br><select id="x-voz" style="max-width:100%;min-height:44px"></select></p><p><label for="x-vel">Velocidade</label><br><input type="range" id="x-vel" min="0.8" max="1.4" step="0.1"> <span id="x-n"></span></p><button type="button" id="x-t">Testar voz do aparelho</button>';
-  sec.prepend(card);
+const card=document.getElementById('vozbox');
+if(card){
+  card.insertAdjacentHTML('beforeend','<label class="sl"><span>Volume</span><input type="range" id="x-vol" min="0" max="1" step="0.05"><b id="x-vn"></b></label><label class="sl"><span>Velocidade</span><input type="range" id="x-vel" min="0.8" max="1.4" step="0.1"><b id="x-n"></b></label><button type="button" class="pri" id="x-t">Ouvir um teste</button><p class="note" id="x-av" role="status"></p><details><summary>Voz do aparelho (grátis)</summary><div class="opt"><label for="x-ap">Usar também com a conta</label><input type="checkbox" class="sw" id="x-ap"></div><select id="x-voz" aria-label="Voz do aparelho"></select></details>');
   const q=id=>card.querySelector('#'+id),sel=q('x-voz');
   const encher=()=>{sel.textContent='';sel.add(new Option('Automática',''));
     (ss?ss.getVoices():[]).filter(v=>/^pt/i.test(v.lang)).forEach(v=>sel.add(new Option(v.name+' ('+v.lang+')',v.name)));sel.value=voz;if(sel.selectedIndex<0)sel.value=''};
   encher();ss&&ss.addEventListener?.('voiceschanged',encher);
-  q('x-ap').checked=aparelho;q('x-ap').onchange=e=>{aparelho=e.target.checked;por('alya_aparelho',aparelho?'1':'0')};
+  q('x-ap').checked=aparelho;q('x-ap').onchange=e=>{aparelho=e.target.checked;por('alya_voz_local',aparelho?'1':'0')};
   sel.onchange=()=>{voz=sel.value;por('alya_voz',voz)};
   const n=()=>q('x-n').textContent=vel.toFixed(1)+'×';q('x-vel').value=vel;n();
-  q('x-vel').oninput=e=>{vel=+e.target.value;por('alya_vel',vel);n()};
-  q('x-t').onclick=()=>{if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance('Oi, eu sou a Alya.');u.lang='pt-BR';ss.speak(u)};
+  q('x-vel').oninput=e=>{vel=+e.target.value;por('alya_vel',vel);n();if(au)au.playbackRate=vel};
+  const nv=()=>q('x-vn').textContent=Math.round(vol*100)+'%';q('x-vol').value=vol;nv();
+  q('x-vol').oninput=e=>{vol=+e.target.value;por('alya_vol',vol);nv();if(au)au.volume=vol};
+  q('x-t').onclick=()=>{q('x-av').textContent=!speakOn?'Ligue "Falar respostas" para testar.':!logada()?'Sem conta, o teste usa a voz do aparelho. Entre para ouvir a Estela.':'';
+    if(speakOn)say('Oi, eu sou a Alya.','feliz',false)};
 }
 // Tarefas e compromissos ditos naturalmente, sempre com confirmação
 const antes=window.AlyaLembrete;

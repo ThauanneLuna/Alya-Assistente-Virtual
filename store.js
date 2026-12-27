@@ -100,7 +100,7 @@ function render(){
     const f=el('form','row');const i=el('input','','');i.placeholder='Adicionar uma informação';i.maxLength=1000;i.setAttribute('aria-label','Nova memória');
     const a=el('button','','Salvar');a.type='submit';f.append(i,a);
     f.onsubmit=ev=>{ev.preventDefault();const v=i.value.trim();if(!v)return;run(async()=>{const {error}=await sb.from('memories').insert({content:v});if(error)throw error},'Salvo.')};
-    sec.appendChild(f);sec.appendChild(importUI())}
+    sec.appendChild(f)}
   sec.appendChild(el('h2','','Salvo ('+mem.length+')'));
   if(!mem.length)note('Nada salvo ainda.','empty');
   const box=el('div','mems');
@@ -112,6 +112,7 @@ function render(){
       run(async()=>{const {error}=await sb.from('memories').update({content:'-',deleted_at:new Date().toISOString()}).eq('id',m.id);if(error)throw error},'Excluído.')}));
     c.appendChild(r);box.appendChild(c)});
   sec.appendChild(box);
+  if(enabled)sec.appendChild(importUI());
 }
 
 // ===== Sugestões da Alya na conversa (sempre pedem confirmação) =====

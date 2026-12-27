@@ -59,7 +59,7 @@ requestAnimationFrame(frame)}
 set('repouso');requestAnimationFrame(frame);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 // ===== Configuração =====
-// proxy = função que fala com a IA; tts = função que gera a voz (ElevenLabs). Ambas ficam no Supabase.
+// proxy = função que fala com a IA; tts = função que gera a voz (Speechify). Ambas ficam no Supabase.
 // Nunca coloque chaves de API neste arquivo. Vazio = a Alya ainda não está conectada.
 const CFG={proxy:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/alya',tts:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/tts',visit:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/visitante'};
 let vozVis=false,viaMic=false;
@@ -71,8 +71,10 @@ memoria:['Aqui ficarão as informações que a Alya lembrar. Requer memória per
 projetos:['Projetos, decisões, referências e pendências. Requer armazenamento no servidor.',['Projetos','Decisões','Referências','Pendências']],
 tarefas:['Acompanhamento de tarefas. Requer armazenamento e lógica no servidor.',['Pendentes','Concluídas','Atrasadas']],
 agenda:['Compromissos e lembretes. Requer integração com agenda e notificações.',['Compromissos','Prazos','Lembretes']]};
-const ST={idle:'em repouso',perm:'Aguardando permissão',ouvindo:'Ouvindo',pensando:'Processando',falando:'Falando',falha:'Falha no microfone'};
-let au=null,ac,an,fd,stream,rec,tok=0,mode='idle',busy=false,lastUser='',speakOn=true,fsz=15,endT=0,player=null;
+const ST={idle:'em repouso',perm:'Aguardando permissão',ouvindo:'Ouvindo',pensando:'Processando',gerando:'Gerando voz',falando:'Falando',falha:'Falha no microfone'};
+const pref=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}};
+const guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let au=null,ac,an,fd,stream,rec,tok=0,mode='idle',busy=false,lastUser='',speakOn=pref('alya_falar','1')==='1',fsz=15,endT=0,player=null;
 const convs=[];let cc=null;
 
 // ===== Navegação =====
@@ -85,8 +87,9 @@ projetos:'<path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.2h8a1.5 1.5 0 0 1 1.5 1.5v7.
 tarefas:'<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 3.5h6V6H9z"/><path d="m8.8 13.2 2.2 2.2 4.2-4.4"/>',
 agenda:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
 config:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'};
+const DESC={inicio:'Falar com a Alya',conversas:'Histórico',memoria:'O que ela sabe',projetos:'Em andamento',tarefas:'O que fazer',agenda:'Lembretes',config:'Voz e aparência'};
 NAV.forEach(([id,n])=>{const b=document.createElement('button');b.type='button';b.dataset.go=id;b.onclick=()=>go(id);
-b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[id]+'</svg><span class="lb"></span><span class="ct" hidden></span>';
+b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[id]+'</svg><span class="lb"></span><small>'+DESC[id]+'</small><span class="ct" hidden></span>';
 b.querySelector('.lb').textContent=n;$('dl').appendChild(b)});
 Object.entries(PEND).forEach(([id,[d,cards]])=>{const s=document.createElement('section');s.className='scr pn';s.id='s-'+id;s.hidden=true;
 const p=document.createElement('p');p.className='badge';p.textContent='Pendente · sem integração';const q=document.createElement('p');q.className='note';q.textContent=d;
@@ -106,6 +109,7 @@ dr.querySelectorAll('.dl button').forEach(b=>b.dataset.go===id?b.setAttribute('a
 if(id==='conversas')renderConvs();if(dr.classList.contains('open'))drawer(false)}
 DESK.addEventListener('change',()=>go(curId));
 $('back').onclick=()=>go('inicio');
+$('fechar').onclick=()=>drawer(false);
 $('menu').onclick=()=>drawer(!dr.classList.contains('open'));$('scrim').onclick=()=>drawer(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dr.classList.contains('open'))drawer(false)});
 go('inicio');
@@ -149,14 +153,17 @@ $('bar').onsubmit=e=>{e.preventDefault();const v=$('txt').value.trim();if(!v||bu
 $('txt').onfocus=()=>{const l=$('log');setTimeout(()=>{l.scrollTop=l.scrollHeight},250)};
 
 // ===== Voz =====
-const md=m=>{mode=m;$('chip').textContent=ST[m];$('chip').dataset.m=m;$('mic').textContent=(m==='ouvindo'||m==='perm')?'Parar':'Falar';$('mic').setAttribute('aria-pressed',m==='ouvindo'||m==='perm');$('stopv').hidden=m!=='falando'};
+const md=m=>{mode=m;$('chip').textContent=ST[m];$('chip').dataset.m=m;$('mic').textContent=(m==='ouvindo'||m==='perm')?'Parar':'Falar';$('mic').setAttribute('aria-pressed',m==='ouvindo'||m==='perm');$('stopv').hidden=m!=='falando'&&m!=='gerando'};
 const sub=t=>{$('sub').textContent=t||''};
 function micBands(){if(!an||mode!=='ouvindo')return null;an.getByteFrequencyData(fd);return[1,2,3,4,6,8,11].map(i=>Math.min(1,(fd[i]||0)/190))}
 async function startMic(){try{stream=await navigator.mediaDevices.getUserMedia({audio:true});ac=new(window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=64;an.smoothingTimeConstant=.7;ac.createMediaStreamSource(stream).connect(an);fd=new Uint8Array(an.frequencyBinCount);return true}catch(e){an=null;return false}}
 function stopMic(){stream&&stream.getTracks().forEach(t=>t.stop());ac&&ac.close().catch(()=>{});an=ac=stream=null}
 function idle(keep){tok++;md('idle');set('repouso');if(!keep)setTimeout(()=>{if(mode==='idle')sub('')},2500)}
-function stopAudio(){window.speechSynthesis&&speechSynthesis.cancel();if(au){au.onended=au.onerror=null;au.pause();au=null}}
-function stop(){tok++;stopAudio();try{rec&&rec.abort()}catch(e){}rec=null;stopMic();window.speechSynthesis&&speechSynthesis.cancel();md('idle');set('repouso');sub('')}
+let vozCtl=null,audioUrl=null,ultima=null; // ultima = única resposta guardada em memória, para repetir sem gerar de novo
+function stopAudio(){window.speechSynthesis&&speechSynthesis.cancel();if(vozCtl){vozCtl.abort();vozCtl=null}
+if(au){au.onended=au.onerror=au.onplaying=au.onpause=au.onloadedmetadata=null;au.pause();au.removeAttribute('src');au=null}
+if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null}}
+function stop(){tok++;clearTimeout(endT);stopAudio();try{rec&&rec.abort()}catch(e){}rec=null;stopMic();window.speechSynthesis&&speechSynthesis.cancel();md('idle');set('repouso');sub('')}
 // Modo conversa: depois de responder a uma fala, o microfone volta a ouvir sozinho.
 let conversa=false;
 function voltarAOuvir(){if(conversa&&viaMic)setTimeout(()=>{if(conversa&&mode==='idle'&&!busy&&!document.hidden)listen()},400)}
@@ -164,8 +171,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&conversa){
 function fail(m){conversa=false;tok++;try{rec&&rec.abort()}catch(e){}rec=null;stopMic();md('falha');set('tristeza');sub(m);setTimeout(()=>{if(mode==='falha'){md('idle');set('repouso')}},4500)}
 function setNoan(){try{localStorage.setItem('alya_noan','1')}catch(e){}}
 async function listen(){
+if(mode==='idle')clearTimeout(endT);
 if(mode==='ouvindo'||mode==='perm'){conversa=false;stop();return}
-if(mode==='falando')stop(); // tocar enquanto ela fala interrompe e já ouve
+if(mode==='falando'||mode==='gerando')stop(); // tocar enquanto ela fala interrompe e já ouve
 if(busy){conversa=false;return}
 if(!SR){sub('Este navegador não oferece reconhecimento de voz. Digite no campo abaixo.');$('txt').focus();return}
 conversa=true;const my=++tok;md('perm');set('ouvindo');sub('Aguardando permissão do microfone…');
@@ -179,38 +187,62 @@ rec.onresult=e=>{last=[...e.results].map(r=>r[0].transcript).join('');sub(last);
 rec.onerror=e=>{if(my!==tok)return;gotErr=true;if(e.error==='audio-capture')setNoan();fail(e.error==='no-speech'?'Não ouvi nada. Tente de novo.':(e.error==='not-allowed'||e.error==='service-not-allowed')?'Reconhecimento de voz bloqueado neste aparelho. Digite no campo abaixo.':e.error==='audio-capture'?'Não consegui usar o microfone. Feche outros apps que o usem e tente de novo.':e.error==='network'?'O reconhecimento de voz precisa de internet. Verifique a conexão.':'Falha no reconhecimento de voz ('+e.error+'). Tente de novo.')};
 const t0=Date.now();rec.onend=()=>{if(!last&&!gotErr&&Date.now()-t0<2000)setNoan();finish()};
 try{rec.start()}catch(e){fail('Não foi possível iniciar o reconhecimento de voz.')}}
-function say(t,ex,log=true,b64=null){const my=++tok;md('falando');if(log)addMsg('a',t);
-X._f={...(X[ex]||X.repouso),m:X.falando.m,sp:1,eq:0,lk:0,dr:0};set('_f');sub(t);
-let d=0;const end=()=>{if(d||my!==tok)return;d=1;clearTimeout(endT);idle(true);voltarAOuvir()};
+// Avatar: "processando" enquanto o áudio é gerado; "falando" só enquanto há som.
+function rosto(ex){X._f={...(X[ex]||X.repouso),m:X.falando.m,sp:1,eq:0,lk:0,dr:0}}
+const falandoAgora=()=>{md('falando');set('_f')};
+function say(t,ex,log=true,b64=null){clearTimeout(endT);stopAudio();const my=++tok;if(log)addMsg('a',t);
+if(!ultima||ultima.t!==t)ultima={t,ex,b64,partes:[]};else ultima.ex=ex;
+rosto(ex);sub(t);botaoRepetir();
+let d=0;const end=()=>{if(d||my!==tok)return;d=1;clearTimeout(endT);stopAudio();idle(true);voltarAOuvir()};
 const tts=speakOn&&!!t&&(logada()||!!b64);
-if(tts)speakEL(t,my,end,b64);
 // Visitante: sem áudio do servidor, usa a voz do próprio navegador (mesma regra de quando pedir voz).
 const local=!tts&&speakOn&&!!t&&!logada()&&'speechSynthesis' in window;
-if(local){const ocupado=speechSynthesis.speaking||speechSynthesis.pending;if(ocupado)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';
+if(tts){md('gerando');set('pensando');speakEL(t,my,end,b64)}
+else if(local){falandoAgora();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';
 const v=speechSynthesis.getVoices().find(v=>/^pt[-_]BR/i.test(v.lang));if(v)u.voice=v;u.onend=end;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')addMsg('e','O navegador não tocou a voz ('+e.error+').',false,false);end()};
-window._fala=u;setTimeout(()=>{if(my!==tok)return;speechSynthesis.resume();speechSynthesis.speak(u)},ocupado?150:0)}
-clearTimeout(endT);endT=setTimeout(end,CFG.tts&&tts?90000:local?t.length*90+4000:t.length*60+1500)}
-function vozErro(m){console.error('[Alya voz]',m);sub('Voz indisponível: '+m);addMsg('e','Não consegui reproduzir a voz: '+m+' A resposta continua disponível em texto.',false,false)}
-async function speakEL(t,my,end,b64){
-const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
+window._fala=u;setTimeout(()=>{if(my!==tok)return;speechSynthesis.resume();speechSynthesis.speak(u)},150);
+endT=setTimeout(end,t.length*90+4000)}
+else{ // sem voz: só a expressão, sem mexer a boca
+md('idle');set(X[ex]?ex:'repouso');endT=setTimeout(()=>{if(my!==tok)return;set('repouso');sub('');voltarAOuvir()},t.length*60+1500)}}
+function botaoRepetir(){$('rep').hidden=!(ultima&&speakOn&&(logada()||ultima.b64||vozVis))}
+function vozErro(m){console.error('[Alya voz]',m);sub('Voz temporariamente indisponível.');addMsg('e','A reprodução de voz está temporariamente indisponível: '+m+' A resposta continua em texto.',false,false)}
+// Respostas longas viram trechos de até 600 caracteres, cortados no fim das frases.
+function partes(t,max=600){const out=[];let s=t.trim();
+while(s.length>max){const j=s.slice(0,max+1);let i=Math.max(...['. ','! ','? ','; ','\n'].map(p=>j.lastIndexOf(p)));
+if(i<max/3)i=j.lastIndexOf(' ');if(i<1)i=max-1;out.push(s.slice(0,i+1).trim());s=s.slice(i+1).trim()}
+if(s)out.push(s);return out}
+async function gerar(texto,b64,ctl){
+const to=setTimeout(()=>ctl.abort('tempo'),25000);
 try{let r;
-try{r=b64?await fetch('data:audio/mpeg;base64,'+b64):await fetch(CFG.tts,{method:'POST',headers:{'Content-Type':'application/json',...((window.AlyaAuth&&window.AlyaAuth.hdr())||{})},body:JSON.stringify({text:t}),signal:ctl.signal})}
-catch(e){throw new Error(e.name==='AbortError'?'a geração da voz demorou demais.':'sem conexão com a função de voz (confira se a função "tts" está publicada).')}
-finally{clearTimeout(to)}
-if(!r.ok){let m='código '+r.status;try{const j=await r.json();m=(j.error&&j.error.message)||m}catch(e){}
-if(r.status===402)m='a ElevenLabs recusou por plano ou créditos (402). '+m;
-if(r.status===404)m='função de voz não encontrada (404).';
-throw new Error(m)}
-const b=await r.blob();if(my!==tok)return;
+try{r=b64?await fetch('data:audio/mpeg;base64,'+b64):await fetch(CFG.tts,{method:'POST',headers:{'Content-Type':'application/json',...((window.AlyaAuth&&window.AlyaAuth.hdr())||{})},body:JSON.stringify({text:texto}),signal:ctl.signal})}
+catch(e){throw new Error(ctl.signal.reason==='tempo'?'a geração demorou demais.':'sem conexão com o serviço de voz.')}
+if(!r.ok){let m='código '+r.status+'.';try{const j=await r.json();m=(j.error&&j.error.message)||j.message||m}catch(e){}throw new Error(m)}
+const b=await r.blob();
 if(!b.size||!/audio/.test(b.type))throw new Error('o servidor não devolveu um áudio válido.');
-const u=URL.createObjectURL(b);stopAudio();
-const a=player||(player=new Audio());au=a;
-a.onended=()=>{URL.revokeObjectURL(u);if(au===a)au=null;end()};
-a.onerror=()=>{URL.revokeObjectURL(u);if(au===a)au=null;vozErro('o navegador não conseguiu tocar o áudio.');end()};
-a.onloadedmetadata=()=>{clearTimeout(endT);endT=setTimeout(end,((a.duration||30)+5)*1000)};
-a.src=u;
-try{await a.play()}catch(e){URL.revokeObjectURL(u);throw new Error(e.name==='NotAllowedError'?'o navegador bloqueou o som automático. Toque na tela e tente de novo.':'falha ao iniciar o áudio.')}
-}catch(e){if(my===tok){vozErro(e.message||'erro desconhecido.');end()}}}
+return b}finally{clearTimeout(to)}}
+function ajustarAudio(a){a.volume=+pref('alya_vol','1');a.defaultPlaybackRate=a.playbackRate=+pref('alya_vel','1')||1}
+function tocar(blob,my){return new Promise((ok,erro)=>{
+const a=player||(player=new Audio());au=a;audioUrl=URL.createObjectURL(blob);
+const limpar=()=>{clearTimeout(endT);a.onended=a.onerror=a.onplaying=a.onpause=a.onloadedmetadata=null;if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null}};
+a.onplaying=()=>{if(my===tok)falandoAgora()};
+a.onended=()=>{limpar();ok(true)};
+a.onpause=()=>{if(a.paused&&!a.ended){limpar();ok(false)}}; // pausado pelo sistema (ligação, fone retirado)
+a.onerror=()=>{limpar();erro(new Error('o navegador não conseguiu tocar o áudio.'))};
+a.onloadedmetadata=()=>{clearTimeout(endT);if(isFinite(a.duration))endT=setTimeout(()=>{limpar();ok(false)},(a.duration/.8+5)*1000)};
+a.muted=false;a.src=audioUrl;ajustarAudio(a);
+a.play().catch(e=>{limpar();erro(new Error(e.name==='NotAllowedError'?'o navegador bloqueou o som. Toque em "Ouvir de novo".':'falha ao iniciar o áudio.'))})})}
+async function speakEL(t,my,end,b64){
+const ctl=vozCtl=new AbortController();
+const lista=b64?[t]:partes(t),cache=ultima&&ultima.t===t?ultima.partes:[];
+// Cada trecho é pedido uma única vez; o próximo é preparado enquanto o atual toca.
+const pedir=i=>{if(cache[i])return Promise.resolve(cache[i]);const p=gerar(lista[i],b64,ctl).then(b=>(cache[i]=b));p.catch(()=>{});return p};
+try{let atual=pedir(0);
+for(let i=0;i<lista.length;i++){const blob=await atual;if(my!==tok)return;
+atual=i+1<lista.length?pedir(i+1):null;
+if(!await tocar(blob,my)||my!==tok)break;
+if(atual){md('gerando');set('pensando')}}
+end()}
+catch(e){if(my===tok){vozErro(e.message||'erro desconhecido.');end()}}}
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function unlockAudio(){document.removeEventListener('pointerdown',unlockAudio);document.removeEventListener('keydown',unlockAudio);
 if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
@@ -220,8 +252,10 @@ $('mic').onclick=listen;$('stopv').onclick=()=>{conversa=false;stop()};
 if(!SR){$('mic').title='Reconhecimento de voz indisponível neste navegador'}
 
 // ===== Configurações =====
-$('spk').onclick=()=>{speakOn=!speakOn;$('spk').setAttribute('aria-pressed',speakOn);if(!speakOn)stopAudio()};
-$('vaviso').onclick=()=>{vozVis=!vozVis;$('vaviso').setAttribute('aria-pressed',vozVis);if(!vozVis)stopAudio()};
+$('spk').setAttribute('aria-pressed',speakOn);
+$('spk').onclick=()=>{speakOn=!speakOn;guardar('alya_falar',speakOn?'1':'0');$('spk').setAttribute('aria-pressed',speakOn);if(!speakOn){conversa=false;stop()}botaoRepetir()};
+$('rep').onclick=()=>{if(!ultima||!speakOn||busy)return;conversa=false;stop();say(ultima.t,ultima.ex,false,ultima.b64)};
+$('vaviso').onclick=()=>{vozVis=!vozVis;$('vaviso').setAttribute('aria-pressed',vozVis);if(!vozVis){conversa=false;stop()}botaoRepetir()};
 $('rm').setAttribute('aria-pressed',reduce);$('rm').onclick=()=>{reduce=!reduce;$('rm').setAttribute('aria-pressed',reduce)};
 const fs=d=>{fsz=Math.min(22,Math.max(12,fsz+d));document.documentElement.style.setProperty('--fs',fsz+'px')};
 $('fsm').onclick=()=>fs(-1);$('fsp').onclick=()=>fs(1);
@@ -231,7 +265,7 @@ $('tg').onclick=()=>{const s=$('s-inicio').classList.toggle('solo');$('tg').setA
 document.addEventListener('DOMContentLoaded',()=>{
 const C=window.AlyaCore;if(!C)return;
 const data={tasks:undefined,projects:undefined};
-const SUB={idle:'em repouso',perm:'aguardando o microfone',ouvindo:'ouvindo',pensando:'pensando',falando:'falando',falha:'com falha no microfone'};
+const SUB={idle:'em repouso',perm:'aguardando o microfone',ouvindo:'ouvindo',pensando:'pensando',gerando:'preparando a voz',falando:'falando',falha:'com falha no microfone'};
 const sess=()=>C.session&&C.session();
 const isLate=t=>!!t.due_at&&new Date(t.due_at)<new Date();
 function head(){const s=sess(),u=(s&&s.user)||{},m=u.user_metadata||{};

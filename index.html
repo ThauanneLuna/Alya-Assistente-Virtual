@@ -11,12 +11,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body data-s="inicio">
 <header class="top">
 <button id="menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="drawer">☰</button>
-<button id="back" type="button" aria-label="Voltar para o rosto da Alya">← Voltar</button>
+<button id="back" type="button" aria-label="Voltar para o rosto da Alya"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
 <h1 id="ttl">Início</h1>
 <span id="brand" aria-hidden="true">ALYA</span>
 <span id="chip" role="status" data-m="idle">em repouso</span>
@@ -27,6 +27,7 @@
 <span class="av" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#000"/><rect x="12.5" y="11" width="5.5" height="14" rx="2.75" fill="#d68cff"/><rect x="22" y="11" width="5.5" height="14" rx="2.75" fill="#d68cff"/></svg></span>
 <div class="dt"><b id="dn">Alya</b><span id="ds">Em repouso</span></div>
 </div>
+<div class="mh"><h2>Menu</h2><button type="button" id="fechar" aria-label="Fechar menu">✕</button></div>
 <div class="dl" id="dl"></div>
 <section class="hoje" id="hoje" aria-label="Hoje"></section>
 </nav>
@@ -59,6 +60,7 @@
 <div class="right">
 <div id="log" role="log" aria-label="Conversa com a Alya"></div>
 <button type="button" id="vaviso" aria-pressed="false" hidden>Ouvir respostas</button>
+<button type="button" id="rep" hidden>Ouvir de novo</button>
 <div id="sub" aria-live="polite"></div>
 </div>
 </section>
@@ -68,23 +70,19 @@
 <div id="cl"></div>
 </section>
 <section class="scr pn" id="s-config" hidden>
+<div class="card" id="vozbox">
+<h2>Voz</h2>
+<div class="opt"><span>Falar respostas<small>Voz Estela com a conta conectada</small></span><button id="spk" class="sw" aria-pressed="true" aria-label="Falar respostas em voz alta"></button></div>
+</div>
 <div class="card">
 <h2>Aparência</h2>
-<div class="row"><button id="fsm" aria-label="Diminuir texto">A−</button><button id="fsp" aria-label="Aumentar texto">A+</button><button id="rm" aria-pressed="false">Reduzir animações</button></div>
+<div class="opt"><span>Tamanho do texto</span><span class="row"><button id="fsm" aria-label="Diminuir texto">A−</button><button id="fsp" aria-label="Aumentar texto">A+</button></span></div>
+<div class="opt"><span>Reduzir animações</span><button id="rm" class="sw" aria-pressed="false" aria-label="Reduzir animações"></button></div>
 </div>
 <div class="card">
-<h2>Voz</h2>
-<div class="row"><button id="spk" aria-pressed="true">Falar respostas em voz alta</button></div>
-<p class="note">A voz da Alya é gerada pelo ElevenLabs, através do seu servidor. Se a voz não estiver disponível, ela responde só por texto.</p>
-</div>
-<div class="card">
-<h2>Notificações</h2>
-<p class="badge">Pendente</p>
-<p class="note">Notificações dependem de um back-end e de permissão do sistema. Ainda não existem.</p>
-</div>
-<div class="card">
-<h2>Privacidade</h2>
-<p class="note">As conversas são salvas na sua conta ou, sem conta, neste navegador, e podem ser excluídas no histórico. O texto das mensagens é enviado ao servidor para gerar as respostas, e o texto das respostas da Alya é enviado ao serviço de voz (ElevenLabs na conta; Microsoft para visitantes). Se você entrar na conta e ligar a memória, as informações que você confirmar ficam salvas no servidor e são enviadas à IA para a Alya se lembrar de você. O microfone só é usado enquanto o estado "Ouvindo" estiver ativo.</p>
+<details><summary>Privacidade</summary>
+<p class="note">As conversas são salvas na sua conta ou, sem conta, neste navegador, e podem ser excluídas no histórico. O texto das mensagens é enviado ao servidor para gerar as respostas, e o texto das respostas da Alya é enviado ao serviço de voz (Speechify na conta; Microsoft para visitantes). Se você entrar na conta e ligar a memória, as informações que você confirmar ficam salvas no servidor e são enviadas à IA para a Alya se lembrar de você. O microfone só é usado enquanto o estado "Ouvindo" estiver ativo.</p>
+</details>
 </div>
 </section>
 </main>
@@ -95,12 +93,12 @@
 <button type="button" id="stopv" hidden>Calar</button>
 </form>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
-<script src="app.js?v=16" defer></script>
-<script src="store.js?v=5" defer></script>
+<script src="app.js?v=18" defer></script>
+<script src="store.js?v=6" defer></script>
 <script src="projetos.js?v=6" defer></script>
 <script src="tarefas.js?v=5" defer></script>
 <script src="historico.js?v=1" defer></script>
 <script src="lembretes.js?v=3" defer></script>
-<script src="extras.js?v=1" defer></script>
+<script src="extras.js?v=3" defer></script>
 </body>
 </html>
