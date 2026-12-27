@@ -181,9 +181,10 @@ let d=0;const end=()=>{if(d||my!==tok)return;d=1;clearTimeout(endT);idle(true)};
 const tts=speakOn&&!!t&&(logada()||!!b64);
 if(tts)speakEL(t,my,end,b64);
 // Visitante: sem áudio do servidor, usa a voz do próprio navegador (mesma regra de quando pedir voz).
-const local=!tts&&speakOn&&!!t&&!logada()&&(vozVis||viaMic)&&'speechSynthesis' in window;
-if(local){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';
-const v=speechSynthesis.getVoices().find(v=>/^pt[-_]BR/i.test(v.lang));if(v)u.voice=v;u.onend=u.onerror=end;speechSynthesis.speak(u)}
+const local=!tts&&speakOn&&!!t&&!logada()&&'speechSynthesis' in window;
+if(local){const ocupado=speechSynthesis.speaking||speechSynthesis.pending;if(ocupado)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';
+const v=speechSynthesis.getVoices().find(v=>/^pt[-_]BR/i.test(v.lang));if(v)u.voice=v;u.onend=end;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')addMsg('e','O navegador não tocou a voz ('+e.error+').',false,false);end()};
+window._fala=u;setTimeout(()=>{if(my!==tok)return;speechSynthesis.resume();speechSynthesis.speak(u)},ocupado?150:0)}
 clearTimeout(endT);endT=setTimeout(end,CFG.tts&&tts?90000:local?t.length*90+4000:t.length*60+1500)}
 function vozErro(m){console.error('[Alya voz]',m);sub('Voz indisponível: '+m);addMsg('e','Não consegui reproduzir a voz: '+m+' A resposta continua disponível em texto.',false,false)}
 async function speakEL(t,my,end,b64){
