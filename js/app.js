@@ -61,7 +61,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 // ===== Configuração =====
 // proxy = função que fala com a IA; tts = função que gera a voz (Speechify). Ambas ficam no Supabase.
 // Nunca coloque chaves de API neste arquivo. Vazio = a Alya ainda não está conectada.
-const CFG={proxy:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/alya',tts:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/tts',visit:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/visitante'};
+const CFG={proxy:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/alya',tts:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/tts',visit:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/visitante',busca:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/pesquisa'};
 let vozVis=false,viaMic=false;
 const logada=()=>!!(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization);
 const SYSTEM='Você é a Alya, assistente pessoal com personalidade própria: inteligente, simpática, confiante e um pouco travessa. Responda em português do Brasil, em no máximo 2 frases curtas, em tom de fala. Responda SOMENTE em JSON: {"fala":"...","expressao":"feliz, surpresa, confusao, concentracao, irritacao, curiosidade, tristeza, sono ou repouso"}.';
@@ -130,7 +130,7 @@ function renderConvs(){const box=$('cl');box.textContent='';
 if(!convs.length){const p=document.createElement('p');p.className='note';p.textContent='Nenhuma conversa nesta sessão.';box.appendChild(p);return}
 convs.forEach(c=>{const u=c.msgs.find(m=>m.r==='u');const b=document.createElement('button');
 b.textContent=(u?u.t.slice(0,48):'Conversa vazia')+' · '+c.msgs.length+' msg';if(c===cc)b.setAttribute('aria-pressed',true);
-b.onclick=()=>{stop();cc=c;$('log').textContent='';c.msgs.forEach(m=>addMsg(m.r,m.t,null,false));go('inicio')};box.appendChild(b)})}
+b.onclick=()=>{stop();cc=c;$('log').textContent='';c.msgs.forEach(m=>mostrarFontes(addMsg(m.r,m.t,null,false),m));go('inicio')};box.appendChild(b)})}
 $('nova').onclick=newConv;
 
 async function chat(msgs){
@@ -141,12 +141,37 @@ catch(e){throw{m:e.name==='AbortError'?'A resposta demorou demais. Tente de novo
 finally{clearTimeout(to)}
 if(!r.ok){let d='';try{const j=await r.json();d=String((j.error&&j.error.message)||j.message||'').slice(0,90)}catch(e){}if(vis&&(r.status===429||r.status===400)&&d)throw{m:d,retry:false};throw{m:'O servidor não conseguiu responder agora (código '+r.status+(d?' · '+d:'')+'). Tente de novo em instantes.'}}
 try{const j=await r.json();if(vis)return j;return JSON.parse(j.choices[0].message.content)}catch(e){throw{m:'A resposta do servidor veio em um formato inesperado.'}}}
+// ===== Pesquisa na internet =====
+// O servidor decide se precisa pesquisar. null = não precisa: segue a conversa normal.
+async function pesquisar(t){
+const pediu=/\b(pesquis|busqu|procur)/i.test(t);
+const fora=()=>{if(pediu)throw{m:'Não consegui acessar o serviço de pesquisa agora. Tente de novo.'};return null};
+const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),45000);let r,j;
+try{r=await fetch(CFG.busca,{method:'POST',headers:{'Content-Type':'application/json',...((window.AlyaAuth&&window.AlyaAuth.hdr())||{})},body:JSON.stringify({pergunta:t,messages:histMsgs().filter(m=>m.role!=='system').slice(-6)}),signal:ctl.signal});j=await r.json()}
+catch(e){return fora()}
+finally{clearTimeout(to)}
+if(r.status===429||(r.status===400&&!logada()))throw{m:(j.error&&j.error.message)||'Limite atingido.',retry:false};
+if(!r.ok)return fora();
+if(!j.pesquisou)return null;
+return{fala:j.fala+(j.analise?'\n\nMinha conclusão: '+j.analise:''),expressao:j.expressao,fontes:j.fontes}}
+// Lista de fontes abaixo da resposta. Só texto e links http(s): nada vindo da web vira HTML.
+function mostrarFontes(el,m){
+const l=(m&&Array.isArray(m.fontes)?m.fontes:[]).filter(f=>f&&/^https?:\/\//i.test(f.url));if(!el||!l.length)return;
+const box=document.createElement('div');box.className='fontes';const h=document.createElement('b');h.textContent='Fontes';box.appendChild(h);
+l.forEach(f=>{const a=document.createElement('a');a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=f.titulo||f.url;
+const s=document.createElement('small');s.textContent=[f.site,f.data&&f.data.split('-').reverse().join('/')].filter(Boolean).join(' · ');a.appendChild(s);box.appendChild(a)});
+el.appendChild(box);
+// No celular a conversa começa escondida ("só rosto"): abre para os links ficarem visíveis.
+if($('s-inicio').classList.contains('solo'))$('tg').click();
+const log=$('log');log.scrollTop=log.scrollHeight}
 async function ask(t,retry){if(busy)return;if(!retry&&window.AlyaLembrete&&window.AlyaLembrete(t)){conversa=false;return}busy=true;$('send').disabled=true;lastUser=t;
 if(!retry)addMsg('u',t);
 const ld=addMsg('ld','');const my=++tok;md('pensando');set('pensando');sub('');
-try{const r=await chat(histMsgs());ld.remove();if(my!==tok)return;
+try{const r=await pesquisar(t)||await chat(histMsgs());ld.remove();if(my!==tok)return;
 const f=String(r.fala||'').trim();if(!f)throw{m:'A Alya respondeu vazio. Tente de novo.'};
-say(f,r.expressao,true,r.audio);window.AlyaAuth&&window.AlyaAuth.proposal(r.mem)}
+say(f,r.expressao,true,r.audio);
+if(r.fontes&&r.fontes.length){const m=cc.msgs.at(-1);m.fontes=r.fontes;mostrarFontes($('log').lastElementChild,m)}
+window.AlyaAuth&&window.AlyaAuth.proposal(r.mem)}
 catch(e){ld.remove();conversa=false;if(my===tok){const m=(e&&e.m)||'Algo deu errado. Tente de novo.';idle(true);set('confusao');sub(m);addMsg('e',m,e&&e.retry===false?false:true)}}
 finally{busy=false;$('send').disabled=false}}
 $('bar').onsubmit=e=>{e.preventDefault();const v=$('txt').value.trim();if(!v||busy)return;if(mode!=='idle'&&mode!=='falha')stop();$('txt').value='';viaMic=false;conversa=false;ask(v)};

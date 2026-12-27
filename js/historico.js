@@ -17,7 +17,7 @@ async function gravar(){
 }
 function salvar(c){if(!c)return;pend.add(c);clearTimeout(timer);timer=setTimeout(gravar,600)}
 window.addMsg=function(r,t,rt,store=true){const e=add(r,t,rt,store);if(store&&(r==='u'||r==='a'))salvar(cc);return e};
-function abrir(c){cc=c;$('log').textContent='';c.msgs.forEach(m=>add(m.r,m.t,null,false))}
+function abrir(c){cc=c;$('log').textContent='';c.msgs.forEach(m=>mostrarFontes(add(m.r,m.t,null,false),m))}
 async function carregar(){
   const u=C&&C.session()?C.session().user.id:null;if(u===dono)return;
   const trocou=dono!==undefined;dono=u;
