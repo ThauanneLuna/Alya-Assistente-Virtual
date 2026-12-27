@@ -155,7 +155,7 @@ function micBands(){if(!an||mode!=='ouvindo')return null;an.getByteFrequencyData
 async function startMic(){try{stream=await navigator.mediaDevices.getUserMedia({audio:true});ac=new(window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=64;an.smoothingTimeConstant=.7;ac.createMediaStreamSource(stream).connect(an);fd=new Uint8Array(an.frequencyBinCount);return true}catch(e){an=null;return false}}
 function stopMic(){stream&&stream.getTracks().forEach(t=>t.stop());ac&&ac.close().catch(()=>{});an=ac=stream=null}
 function idle(keep){tok++;md('idle');set('repouso');if(!keep)setTimeout(()=>{if(mode==='idle')sub('')},2500)}
-function stopAudio(){if(au){au.onended=au.onerror=null;au.pause();au=null}}
+function stopAudio(){window.speechSynthesis&&speechSynthesis.cancel();if(au){au.onended=au.onerror=null;au.pause();au=null}}
 function stop(){tok++;stopAudio();try{rec&&rec.abort()}catch(e){}rec=null;stopMic();window.speechSynthesis&&speechSynthesis.cancel();md('idle');set('repouso');sub('')}
 function fail(m){tok++;try{rec&&rec.abort()}catch(e){}rec=null;stopMic();md('falha');set('tristeza');sub(m);setTimeout(()=>{if(mode==='falha'){md('idle');set('repouso')}},4500)}
 function setNoan(){try{localStorage.setItem('alya_noan','1')}catch(e){}}
@@ -171,7 +171,7 @@ md('ouvindo');sub('Ouvindo…');
 let last='';rec=new SR();rec.lang='pt-BR';rec.interimResults=true;
 let done=false,silT=0,gotErr=false;
 const finish=()=>{if(done||my!==tok)return;done=true;clearTimeout(silT);const r0=rec;rec=null;try{r0&&r0.abort()}catch(e){}stopMic();const t=last.trim();t?(viaMic=true,ask(t)):(idle(true),sub('Não captei sua fala. Toque no microfone e tente de novo.'))};
-rec.onresult=e=>{last=[...e.results].map(r=>r[0].transcript).join('');sub(last);clearTimeout(silT);const fin=e.results[e.results.length-1].isFinal;silT=setTimeout(finish,fin?250:1800)};
+rec.onresult=e=>{last=[...e.results].map(r=>r[0].transcript).join('');sub(last);clearTimeout(silT);const fin=e.results[e.results.length-1].isFinal;silT=setTimeout(finish,fin?250:1000)};
 rec.onerror=e=>{if(my!==tok)return;gotErr=true;if(e.error==='audio-capture')setNoan();fail(e.error==='no-speech'?'Não ouvi nada. Tente de novo.':(e.error==='not-allowed'||e.error==='service-not-allowed')?'Reconhecimento de voz bloqueado neste aparelho. Digite no campo abaixo.':e.error==='audio-capture'?'Não consegui usar o microfone. Feche outros apps que o usem e tente de novo.':e.error==='network'?'O reconhecimento de voz precisa de internet. Verifique a conexão.':'Falha no reconhecimento de voz ('+e.error+'). Tente de novo.')};
 const t0=Date.now();rec.onend=()=>{if(!last&&!gotErr&&Date.now()-t0<2000)setNoan();finish()};
 try{rec.start()}catch(e){fail('Não foi possível iniciar o reconhecimento de voz.')}}
@@ -180,7 +180,11 @@ X._f={...(X[ex]||X.repouso),m:X.falando.m,sp:1,eq:0,lk:0,dr:0};set('_f');sub(t);
 let d=0;const end=()=>{if(d||my!==tok)return;d=1;clearTimeout(endT);idle(true)};
 const tts=speakOn&&!!t&&(logada()||!!b64);
 if(tts)speakEL(t,my,end,b64);
-clearTimeout(endT);endT=setTimeout(end,CFG.tts&&tts?90000:t.length*60+1500)}
+// Visitante: sem áudio do servidor, usa a voz do próprio navegador (mesma regra de quando pedir voz).
+const local=!tts&&speakOn&&!!t&&!logada()&&(vozVis||viaMic)&&'speechSynthesis' in window;
+if(local){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';
+const v=speechSynthesis.getVoices().find(v=>/^pt[-_]BR/i.test(v.lang));if(v)u.voice=v;u.onend=u.onerror=end;speechSynthesis.speak(u)}
+clearTimeout(endT);endT=setTimeout(end,CFG.tts&&tts?90000:local?t.length*90+4000:t.length*60+1500)}
 function vozErro(m){console.error('[Alya voz]',m);sub('Voz indisponível: '+m);addMsg('e','Não consegui reproduzir a voz: '+m+' A resposta continua disponível em texto.',false,false)}
 async function speakEL(t,my,end,b64){
 const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
@@ -204,6 +208,7 @@ try{await a.play()}catch(e){URL.revokeObjectURL(u);throw new Error(e.name==='Not
 }catch(e){if(my===tok){vozErro(e.message||'erro desconhecido.');end()}}}
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function unlockAudio(){document.removeEventListener('pointerdown',unlockAudio);document.removeEventListener('keydown',unlockAudio);
+if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
 try{const a=player||(player=new Audio());a.muted=true;a.src=SILENT;const p=a.play();Promise.resolve(p).catch(()=>{}).finally(()=>{a.pause();a.muted=false})}catch(e){}}
 document.addEventListener('pointerdown',unlockAudio);document.addEventListener('keydown',unlockAudio);
 $('mic').onclick=listen;$('stopv').onclick=stop;
