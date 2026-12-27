@@ -137,15 +137,15 @@ catch(e){throw{m:e.name==='AbortError'?'A resposta demorou demais. Tente de novo
 finally{clearTimeout(to)}
 if(!r.ok){let d='';try{const j=await r.json();d=String((j.error&&j.error.message)||j.message||'').slice(0,90)}catch(e){}if(vis&&(r.status===429||r.status===400)&&d)throw{m:d,retry:false};throw{m:'O servidor não conseguiu responder agora (código '+r.status+(d?' · '+d:'')+'). Tente de novo em instantes.'}}
 try{const j=await r.json();if(vis)return j;return JSON.parse(j.choices[0].message.content)}catch(e){throw{m:'A resposta do servidor veio em um formato inesperado.'}}}
-async function ask(t,retry){if(busy)return;if(!retry&&window.AlyaLembrete&&window.AlyaLembrete(t))return;busy=true;$('send').disabled=true;lastUser=t;
+async function ask(t,retry){if(busy)return;if(!retry&&window.AlyaLembrete&&window.AlyaLembrete(t)){conversa=false;return}busy=true;$('send').disabled=true;lastUser=t;
 if(!retry)addMsg('u',t);
 const ld=addMsg('ld','');const my=++tok;md('pensando');set('pensando');sub('');
 try{const r=await chat(histMsgs());ld.remove();if(my!==tok)return;
 const f=String(r.fala||'').trim();if(!f)throw{m:'A Alya respondeu vazio. Tente de novo.'};
 say(f,r.expressao,true,r.audio);window.AlyaAuth&&window.AlyaAuth.proposal(r.mem)}
-catch(e){ld.remove();if(my===tok){const m=(e&&e.m)||'Algo deu errado. Tente de novo.';idle(true);set('confusao');sub(m);addMsg('e',m,e&&e.retry===false?false:true)}}
+catch(e){ld.remove();conversa=false;if(my===tok){const m=(e&&e.m)||'Algo deu errado. Tente de novo.';idle(true);set('confusao');sub(m);addMsg('e',m,e&&e.retry===false?false:true)}}
 finally{busy=false;$('send').disabled=false}}
-$('bar').onsubmit=e=>{e.preventDefault();const v=$('txt').value.trim();if(!v||busy)return;if(mode!=='idle'&&mode!=='falha')stop();$('txt').value='';viaMic=false;ask(v)};
+$('bar').onsubmit=e=>{e.preventDefault();const v=$('txt').value.trim();if(!v||busy)return;if(mode!=='idle'&&mode!=='falha')stop();$('txt').value='';viaMic=false;conversa=false;ask(v)};
 $('txt').onfocus=()=>{const l=$('log');setTimeout(()=>{l.scrollTop=l.scrollHeight},250)};
 
 // ===== Voz =====
@@ -157,27 +157,31 @@ function stopMic(){stream&&stream.getTracks().forEach(t=>t.stop());ac&&ac.close(
 function idle(keep){tok++;md('idle');set('repouso');if(!keep)setTimeout(()=>{if(mode==='idle')sub('')},2500)}
 function stopAudio(){window.speechSynthesis&&speechSynthesis.cancel();if(au){au.onended=au.onerror=null;au.pause();au=null}}
 function stop(){tok++;stopAudio();try{rec&&rec.abort()}catch(e){}rec=null;stopMic();window.speechSynthesis&&speechSynthesis.cancel();md('idle');set('repouso');sub('')}
-function fail(m){tok++;try{rec&&rec.abort()}catch(e){}rec=null;stopMic();md('falha');set('tristeza');sub(m);setTimeout(()=>{if(mode==='falha'){md('idle');set('repouso')}},4500)}
+// Modo conversa: depois de responder a uma fala, o microfone volta a ouvir sozinho.
+let conversa=false;
+function voltarAOuvir(){if(conversa&&viaMic)setTimeout(()=>{if(conversa&&mode==='idle'&&!busy&&!document.hidden)listen()},400)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&conversa){conversa=false;stop()}});
+function fail(m){conversa=false;tok++;try{rec&&rec.abort()}catch(e){}rec=null;stopMic();md('falha');set('tristeza');sub(m);setTimeout(()=>{if(mode==='falha'){md('idle');set('repouso')}},4500)}
 function setNoan(){try{localStorage.setItem('alya_noan','1')}catch(e){}}
 async function listen(){
-if(mode==='ouvindo'||mode==='perm'){stop();return}
-if(mode==='falando'){stop();return}
-if(busy)return;
+if(mode==='ouvindo'||mode==='perm'){conversa=false;stop();return}
+if(mode==='falando')stop(); // tocar enquanto ela fala interrompe e já ouve
+if(busy){conversa=false;return}
 if(!SR){sub('Este navegador não oferece reconhecimento de voz. Digite no campo abaixo.');$('txt').focus();return}
-const my=++tok;md('perm');set('ouvindo');sub('Aguardando permissão do microfone…');
+conversa=true;const my=++tok;md('perm');set('ouvindo');sub('Aguardando permissão do microfone…');
 const NOAN=(()=>{try{return localStorage.getItem('alya_noan')==='1'}catch(e){return false}})();const ok=NOAN?true:await startMic();if(my!==tok)return;
 if(!ok){fail('Microfone bloqueado ou indisponível. Libere a permissão no navegador (o site precisa estar em HTTPS) ou digite.');return}
 md('ouvindo');sub('Ouvindo…');
 let last='';rec=new SR();rec.lang='pt-BR';rec.interimResults=true;
 let done=false,silT=0,gotErr=false;
-const finish=()=>{if(done||my!==tok)return;done=true;clearTimeout(silT);const r0=rec;rec=null;try{r0&&r0.abort()}catch(e){}stopMic();const t=last.trim();t?(viaMic=true,ask(t)):(idle(true),sub('Não captei sua fala. Toque no microfone e tente de novo.'))};
+const finish=()=>{if(done||my!==tok)return;done=true;clearTimeout(silT);const r0=rec;rec=null;try{r0&&r0.abort()}catch(e){}stopMic();const t=last.trim();t?(viaMic=true,ask(t)):(conversa=false,idle(true),sub('Não captei sua fala. Toque no microfone e tente de novo.'))};
 rec.onresult=e=>{last=[...e.results].map(r=>r[0].transcript).join('');sub(last);clearTimeout(silT);const fin=e.results[e.results.length-1].isFinal;silT=setTimeout(finish,fin?250:1000)};
 rec.onerror=e=>{if(my!==tok)return;gotErr=true;if(e.error==='audio-capture')setNoan();fail(e.error==='no-speech'?'Não ouvi nada. Tente de novo.':(e.error==='not-allowed'||e.error==='service-not-allowed')?'Reconhecimento de voz bloqueado neste aparelho. Digite no campo abaixo.':e.error==='audio-capture'?'Não consegui usar o microfone. Feche outros apps que o usem e tente de novo.':e.error==='network'?'O reconhecimento de voz precisa de internet. Verifique a conexão.':'Falha no reconhecimento de voz ('+e.error+'). Tente de novo.')};
 const t0=Date.now();rec.onend=()=>{if(!last&&!gotErr&&Date.now()-t0<2000)setNoan();finish()};
 try{rec.start()}catch(e){fail('Não foi possível iniciar o reconhecimento de voz.')}}
 function say(t,ex,log=true,b64=null){const my=++tok;md('falando');if(log)addMsg('a',t);
 X._f={...(X[ex]||X.repouso),m:X.falando.m,sp:1,eq:0,lk:0,dr:0};set('_f');sub(t);
-let d=0;const end=()=>{if(d||my!==tok)return;d=1;clearTimeout(endT);idle(true)};
+let d=0;const end=()=>{if(d||my!==tok)return;d=1;clearTimeout(endT);idle(true);voltarAOuvir()};
 const tts=speakOn&&!!t&&(logada()||!!b64);
 if(tts)speakEL(t,my,end,b64);
 // Visitante: sem áudio do servidor, usa a voz do próprio navegador (mesma regra de quando pedir voz).
@@ -212,7 +216,7 @@ function unlockAudio(){document.removeEventListener('pointerdown',unlockAudio);d
 if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
 try{const a=player||(player=new Audio());a.muted=true;a.src=SILENT;const p=a.play();Promise.resolve(p).catch(()=>{}).finally(()=>{a.pause();a.muted=false})}catch(e){}}
 document.addEventListener('pointerdown',unlockAudio);document.addEventListener('keydown',unlockAudio);
-$('mic').onclick=listen;$('stopv').onclick=stop;
+$('mic').onclick=listen;$('stopv').onclick=()=>{conversa=false;stop()};
 if(!SR){$('mic').title='Reconhecimento de voz indisponível neste navegador'}
 
 // ===== Configurações =====
