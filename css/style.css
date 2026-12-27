@@ -285,3 +285,11 @@ body[data-s=inicio] .bar{width:var(--conv);max-width:none;margin:0 0 0 auto;padd
 .msg .fontes small{display:block;opacity:.7;color:#e6d6f0}
 /* Computador: a conversa longa rola dentro da coluna, sem cobrir a barra de envio */
 @media (min-width:900px){body[data-s=inicio] #s-inicio>.right{height:0;min-height:100%;overflow:hidden}}
+
+/* Celular com o teclado aberto: sobra espaço para a conversa */
+body.teclado #s-inicio :is(#lema,.resumo,#vaviso,#rep){display:none!important}
+body.teclado #s-inicio:not(.solo) :is(.face,#sub){display:none!important}
+body.teclado #s-inicio:not(.solo) .right{flex:1;min-height:0}
+
+.offline{margin:0;padding:6px 14px;text-align:center;font-size:13px;background:#1a0a10;color:var(--err)}
+.offline[hidden]{display:none}
