@@ -1,2 +1,5 @@
 [functions.pesquisa]
 verify_jwt = false
+
+[functions.agir]
+verify_jwt = false
