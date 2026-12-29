@@ -1,8 +1,8 @@
 // App instalável: abre sem internet e mostra os lembretes. Nada do Supabase é guardado em cache.
-const CACHE='alya-v3';
+const CACHE='alya-v4';
 const LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const BASE=['./','index.html','css/style.css','manifest.webmanifest','assets/favicon.svg','assets/icon-192.png','assets/icon-512.png','assets/badge.png',
-'js/app.js','js/store.js','js/projetos.js','js/tarefas.js','js/historico.js','js/lembretes.js','js/extras.js','js/pwa.js'];
+'js/app.js','js/store.js','js/projetos.js','js/tarefas.js','js/historico.js','js/lembretes.js','js/extras.js','js/pwa.js','js/skills.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(async c=>{
   await c.addAll(BASE);try{await c.put(LIB,await fetch(LIB,{mode:'no-cors'}))}catch(x){}}))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
