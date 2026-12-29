@@ -1,109 +1,94 @@
+<div align="center">
+
+<img src="./assets/icon-512.png" alt="Avatar Alya Assistente Virtual" width="140" />
+
 # Alya — Assistente Virtual
 
 > **«Mais do que responder. Compreender, acompanhar e ajudar.»**
 
-Uma assistente virtual pessoal, inteligente e multimodal, criada para tornar a tecnologia uma parte mais natural da rotina.
+Uma assistente virtual pessoal, inteligente e multimodal, criada para tornar a tecnologia uma parte natural da rotina.
+
+</div>
 
 ---
 
 ## ✨ Sobre a Alya
 
-A **Alya** é uma assistente virtual pessoal desenvolvida para combinar inteligência artificial, interação por voz, memória e organização pessoal em uma experiência intuitiva e personalizada.
-
-Inspirada no conceito de assistentes virtuais inteligentes, como JARVIS e E.D.I.T.H., mas com identidade e personalidade próprias, ela foi idealizada para ir além de uma simples interface de perguntas e respostas.
-
-Sua proposta é compreender solicitações, organizar informações, acompanhar projetos e auxiliar em diferentes atividades do cotidiano.
-
-### 🧠 O que define a Alya?
-
-A Alya foi pensada a partir de algumas características fundamentais:
-
-- **Inteligente:** interpreta solicitações, contextualiza informações e auxilia na resolução de problemas.
-- **Multimodal:** combina comunicação por texto e voz.
-- **Personalizada:** adapta suas interações ao contexto e às preferências do usuário.
-- **Organizada:** reúne ferramentas para auxiliar na rotina e no gerenciamento de atividades.
-- **Contextual:** utiliza memória e histórico para tornar as conversas mais relevantes.
-- **Expansível:** possui uma estrutura pensada para evoluir e incorporar novas funcionalidades.
+<table>
+  <tr>
+    <td>
+      Inspirada em assistentes como <strong>JARVIS</strong> e <strong>E.D.I.T.H.</strong>, mas com identidade própria, a <strong>Alya</strong> combina inteligência artificial, voz, memória e organização pessoal para ir além de simples perguntas e respostas — compreendendo solicitações, acompanhando projetos e auxiliando no cotidiano.
+      <br><br>
+      <strong>O que define a Alya:</strong>
+      <ul>
+        <li><strong>Inteligente & Contextual:</strong> interpreta pedidos e usa histórico para respostas relevantes.</li>
+        <li><strong>Multimodal:</strong> integra comunicação por texto, voz e expressões visuais.</li>
+        <li><strong>Personalizada & Organizada:</strong> adapta-se às preferências e gerencia tarefas e rotinas.</li>
+        <li><strong>Expansível:</strong> estrutura modular pronta para evoluir.</li>
+      </ul>
+    </td>
+    <td width="220" align="center">
+      <img src="./assets/icon-512.png" alt="Preview Avatar Alya" width="170" />
+      <br>
+      <sub><em>Identidade visual interativa (Avatar 2D)</em></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## 💜 Personalidade
 
-A Alya não foi criada para ser apenas uma ferramenta impessoal. Sua personalidade combina diferentes características:
+Comunicação natural, respeitosa e adaptável a cada contexto:
 
 | Característica | Como se manifesta |
 | :--- | :--- |
-| **Carinhosa** | Atenciosa e acolhedora. |
-| **Inteligente** | Observadora e analítica. |
-| **Descontraída** | Natural e bem-humorada. |
-| **Sarcástica** | Irônica na medida certa. |
-| **Protetora** | Cuidadosa, sem ser invasiva. |
-| **Independente** | Proativa e responsável. |
-| **Calma** | Equilibrada diante das situações. |
-
-Sua comunicação busca ser natural, respeitosa e adaptável a cada contexto.
+| **Carinhosa & Protetora** | Atenciosa, acolhedora e cuidadosa, sem ser invasiva. |
+| **Inteligente & Calma** | Observadora, analítica e equilibrada diante das situações. |
+| **Descontraída & Sarcástica** | Natural, bem-humorada e irônica na medida certa. |
+| **Independente** | Proativa e responsável no acompanhamento de tarefas. |
 
 ---
 
 ## ⚙️ Principais recursos
 
-- **💬 Conversação inteligente**
-  Interação natural por meio de inteligência artificial, com compreensão de linguagem e contexto.
-- **🎙️ Interação por voz**
-  Comunicação falada, reconhecimento de comandos e respostas em áudio.
-- **🧩 Memória personalizada**
-  Preservação de informações importantes, preferências e contextos para tornar as interações mais significativas.
-- **📋 Organização pessoal**
-  Ferramentas para auxiliar no gerenciamento de tarefas, projetos, compromissos e lembretes.
-- **🌐 Pesquisa e informação**
-  Integração com recursos de pesquisa na internet para consultar informações externas e ampliar as possibilidades de resposta.
-- **👁️ Identidade visual interativa**
-  Uma interface própria, com avatar 2D, expressões visuais e elementos que acompanham a interação.
+- **💬 Conversação inteligente:** diálogo natural com compreensão de linguagem e contexto.
+- **🎙️ Interação por voz:** reconhecimento de comandos falados e respostas em áudio.
+- **🧩 Memória personalizada:** retenção de preferências, fatos importantes e histórico.
+- **📋 Organização pessoal:** gestão de tarefas, projetos, compromissos e lembretes.
+- **🌐 Pesquisa em tempo real:** consultas na internet para ampliar e atualizar respostas.
+- **👁️ Identidade visual interativa:** avatar 2D com expressões que acompanham a conversa.
 
 ---
 
 ## 🛠️ Tecnologias
 
-A Alya reúne diferentes tecnologias para construir sua estrutura de inteligência, comunicação e armazenamento.
-
 | Tecnologia | Aplicação |
 | :--- | :--- |
 | **HTML5, CSS3 e JavaScript** | Interface e desenvolvimento |
-| **Supabase** | Backend, autenticação e armazenamento |
-| **PostgreSQL** | Banco de dados |
+| **Supabase & PostgreSQL** | Backend, autenticação e banco de dados |
 | **Groq** | Processamento de linguagem por IA |
 | **Tavily** | Pesquisa na internet |
-| **Speechify** | Síntese de voz |
-| **ElevenLabs** | Recursos de voz |
-| **Microsoft Azure Speech** | Serviços de voz |
+| **Speechify, ElevenLabs & Azure Speech** | Síntese e recursos de voz |
 | **Web Speech API** | Reconhecimento de fala no navegador |
 | **GitHub Pages** | Hospedagem da aplicação |
 
 ---
 
-## 🏗️ Um ecossistema em evolução
+## 🏗️ Ecossistema e Visão de Futuro
 
-A visão da Alya é construir um ecossistema pessoal integrado, no qual diferentes dispositivos compartilhem informações e funcionalidades.
+A Alya está evoluindo para um ecossistema integrado que acompanha o usuário em diferentes dispositivos:
 
-- **📱 Alya Mobile:** uma experiência voltada para dispositivos Android, com interação por voz, organização pessoal e acesso rápido à assistente.
-- **💻 Alya Desktop:** uma versão para Windows, com possibilidades de integração com arquivos, programas e recursos do computador.
-- **🧠 Alya Core:** o núcleo responsável pela identidade, memória, contexto, inteligência e coordenação das ferramentas da assistente.
-- **🔄 Sincronização entre dispositivos:** uma experiência contínua, permitindo acompanhar informações e atividades em diferentes dispositivos.
-- **☁️ Inteligência híbrida:** a combinação de inteligência artificial em nuvem e recursos locais, buscando ampliar a autonomia, a privacidade e a disponibilidade.
-
----
-
-## 🚀 Visão de futuro
-
-A Alya representa a ideia de uma assistente pessoal que evolui junto com seu usuário.
-
-A proposta é ampliar gradualmente sua capacidade de compreender contextos, auxiliar em decisões cotidianas, organizar informações e executar ações autorizadas. Mais do que concentrar funcionalidades, o objetivo é construir uma experiência integrada, inteligente e verdadeiramente útil.
+- **🧠 Alya Core:** núcleo central de identidade, memória, contexto e orquestração de ferramentas.
+- **📱 Alya Mobile (Android):** acesso rápido com foco em voz e organização pessoal.
+- **💻 Alya Desktop (Windows):** integração com arquivos, programas e recursos locais.
+- **🔄 Sincronização & ☁️ Inteligência Híbrida:** continuidade entre dispositivos combinando nuvem e processamento local para maior autonomia e privacidade.
 
 ---
 
 ## 🌷 Sobre o projeto
 
-A Alya é um projeto independente, desenvolvido com dedicação, planejamento e visão de longo prazo. Cada etapa representa um passo na construção de uma assistente pessoal com identidade própria.
+Projeto independente desenvolvido com planejamento e visão de longo prazo para construir uma assistente pessoal verdadeiramente útil e com identidade própria.
 
 ---
 
