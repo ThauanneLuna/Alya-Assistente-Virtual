@@ -293,3 +293,5 @@ body.teclado #s-inicio:not(.solo) .right{flex:1;min-height:0}
 
 .offline{margin:0;padding:6px 14px;text-align:center;font-size:13px;background:#1a0a10;color:var(--err)}
 .offline[hidden]{display:none}
+
+.msg{white-space:pre-wrap}
