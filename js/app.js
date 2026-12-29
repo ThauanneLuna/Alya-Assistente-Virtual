@@ -61,7 +61,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 // ===== Configuração =====
 // proxy = função que fala com a IA; tts = função que gera a voz (Speechify). Ambas ficam no Supabase.
 // Nunca coloque chaves de API neste arquivo. Vazio = a Alya ainda não está conectada.
-const CFG={proxy:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/alya',tts:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/tts',visit:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/visitante',busca:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/pesquisa'};
+const CFG={proxy:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/alya',tts:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/tts',visit:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/visitante',busca:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/pesquisa',vozVis:'https://oqneikeqhgmyagjhvldq.supabase.co/functions/v1/voz-visitante'};
 let vozVis=false,viaMic=false;
 const logada=()=>!!(window.AlyaAuth&&window.AlyaAuth.hdr().Authorization);
 const SYSTEM='Você é a Alya, assistente pessoal com personalidade própria: inteligente, simpática, confiante e um pouco travessa. Responda em português do Brasil, em no máximo 2 frases curtas, em tom de fala. Responda SOMENTE em JSON: {"fala":"...","expressao":"feliz, surpresa, confusao, concentracao, irritacao, curiosidade, tristeza, sono ou repouso"}.';
@@ -155,7 +155,10 @@ finally{clearTimeout(to)}
 if(r.status===429||(r.status===400&&!logada()))throw{m:(j.error&&j.error.message)||'Limite atingido.',retry:false};
 if(!r.ok)return fora();
 if(!j.pesquisou)return null;
-return{fala:j.fala+(j.analise?'\n\nMinha conclusão: '+j.analise:''),expressao:j.expressao,fontes:j.fontes}}
+const fala=j.fala+(j.analise?'\n\nMinha conclusão: '+j.analise:'');let audio=null;
+// Visitante: pede a voz da Manuela. Se não vier, segue a voz do navegador.
+if(!logada()&&speakOn&&(vozVis||viaMic)){try{const a=await fetch(CFG.vozVis,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:fala}),signal:AbortSignal.timeout(18000)});audio=(await a.json()).audio||null}catch(e){}}
+return{fala,expressao:j.expressao,fontes:j.fontes,audio}}
 // Lista de fontes abaixo da resposta. Só texto e links http(s): nada vindo da web vira HTML.
 function mostrarFontes(el,m){
 const l=(m&&Array.isArray(m.fontes)?m.fontes:[]).filter(f=>f&&/^https?:\/\//i.test(f.url));if(!el||!l.length)return;
