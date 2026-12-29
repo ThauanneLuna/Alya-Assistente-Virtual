@@ -1,5 +1,5 @@
 // App instalável: abre sem internet e mostra os lembretes. Nada do Supabase é guardado em cache.
-const CACHE='alya-v2';
+const CACHE='alya-v3';
 const LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const BASE=['./','index.html','css/style.css','manifest.webmanifest','assets/favicon.svg','assets/icon-192.png','assets/icon-512.png','assets/badge.png',
 'js/app.js','js/store.js','js/projetos.js','js/tarefas.js','js/historico.js','js/lembretes.js','js/extras.js','js/pwa.js'];
